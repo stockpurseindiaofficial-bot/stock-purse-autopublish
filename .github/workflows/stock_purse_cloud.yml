@@ -1,0 +1,91 @@
+name: Stock Purse Cloud Auto-Publish (₹0 Stack)
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job to run"
+        required: true
+        default: "intraday"
+        type: choice
+        options:
+          - premarket
+          - open
+          - intraday
+          - close
+          - fii_dii
+          - smart_money
+  schedule:
+    # Times are in UTC (IST = UTC + 5:30). Mon-Fri only!
+    # 9:08 AM IST = 03:38 UTC (Pre-Market Gap Up / Gap Down)
+    - cron: "38 3 * * 1-5"
+    # 9:16 AM IST = 03:46 UTC (Market Open Flash)
+    - cron: "46 3 * * 1-5"
+    # Every 15 mins during Market Hours (9:30 AM - 3:30 PM IST = 04:00 - 10:00 UTC)
+    - cron: "*/15 4-9 * * 1-5"
+    # 3:35 PM IST = 10:05 UTC (Market Close Wrap)
+    - cron: "5 10 * * 1-5"
+    # 6:30 PM IST = 13:00 UTC (Daily FII vs DII + Smart Money Promoter/Bulk Deals)
+    - cron: "0 13 * * 1-5"
+
+permissions:
+  contents: write
+
+jobs:
+  run-stock-purse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies & Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Determine job & run
+        env:
+          DRY_RUN: ${{ vars.DRY_RUN || 'false' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          GITHUB_RAW_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/published
+        run: |
+          if [ -n "${{ github.event.inputs.job }}" ]; then
+            python scripts/run_job.py --job "${{ github.event.inputs.job }}"
+          else
+            HOUR_UTC=$(date -u +%H)
+            MIN_UTC=$(date -u +%M)
+            if [ "$HOUR_UTC" = "03" ] && [ "$MIN_UTC" -lt 42 ]; then
+              python scripts/run_job.py --job premarket
+            elif [ "$HOUR_UTC" = "03" ]; then
+              python scripts/run_job.py --job open
+            elif [ "$HOUR_UTC" = "10" ]; then
+              python scripts/run_job.py --job close
+            elif [ "$HOUR_UTC" = "13" ]; then
+              python scripts/run_job.py --job fii_dii
+              python scripts/run_job.py --job smart_money
+            else
+              python scripts/run_job.py --job intraday
+            fi
+          fi
+
+      - name: Commit updated state & published cards (Zero-Miss Deduplication)
+        run: |
+          git config user.name "Stock Purse Bot"
+          git config user.email "stockpurseindiaofficial@gmail.com"
+          git add state/seen_items.json published/ || true
+          git diff --staged --quiet || git commit -m "chore: update market state & cards"
+          git push || true

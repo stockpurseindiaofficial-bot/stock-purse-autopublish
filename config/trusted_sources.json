@@ -1,0 +1,33 @@
+{
+  "tier_1_primary": [
+    "bseindia.com",
+    "nseindia.com",
+    "sebi.gov.in",
+    "rbi.org.in",
+    "pib.gov.in"
+  ],
+  "tier_1_business_media": [
+    "reuters.com",
+    "bloomberg.com",
+    "cnbctv18.com",
+    "economictimes.indiatimes.com",
+    "livemint.com",
+    "moneycontrol.com",
+    "business-standard.com",
+    "ndtvprofit.com",
+    "thehindubusinessline.com",
+    "financialexpress.com",
+    "chittorgarh.com",
+    "zerodha.com"
+  ],
+  "blocked_clickbait_domains": [
+    "timesnownews.com",
+    "zeebiz.com",
+    "goodreturns.in",
+    "news18.com",
+    "indiatvnews.com",
+    "republicworld.com",
+    "hindustantimes.com",
+    "dnaindia.com"
+  ]
+}
