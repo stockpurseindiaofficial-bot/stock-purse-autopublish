@@ -22,7 +22,7 @@ def dispatch_all(image_path: Path, caption: str, x_caption: str | None = None) -
 
     public_image_url = f"{GITHUB_RAW_BASE_URL.rstrip('/')}/{image_path.name}" if GITHUB_RAW_BASE_URL else ""
     results = {}
-    results["x"] = publish_to_x(image_path, clean_x)
+    results["x"] = publish_to_x(image_path, clean_x, public_image_url=public_image_url)
     if public_image_url:
         results["instagram"] = publish_to_instagram(public_image_url, clean_caption)
         results["facebook"] = publish_to_facebook_page(public_image_url, clean_caption)
