@@ -29,8 +29,9 @@ jobs:
           sudo apt-get install -y fonts-noto-core ffmpeg
       - run: python scripts/run_job.py
         env:
+          LIVE_CHECK: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Check December 30 Divis block deal delivery' }}
           CHROME_BIN: /usr/bin/google-chrome
-          DRY_RUN: ${{ github.event_name != 'schedule' || vars.DRY_RUN == 'true' }}
+          DRY_RUN: ${{ (github.event_name != 'schedule' && github.event.head_commit.message != 'Check December 30 Divis block deal delivery') || vars.DRY_RUN == 'true' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
