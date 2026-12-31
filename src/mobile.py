@@ -20,7 +20,16 @@ def card(e, now, logo):
             "Pharma Update": "ఫార్మా అప్‌డేట్",
             "M&A Update": "Mergers & Acquisitions",
         }.get(metric, metric)
-    hero = asset("copper.jpg" if copper else "market.jpg")
+    art = "market"
+    if copper:
+        art = "copper"
+    elif e["metric"] in {"M&A Update", "New Order"} or " Deal" in tag:
+        art = "bank-loan-handover"
+    elif "IPO" in tag or e["source"].startswith("BSE"):
+        art = "stock-exchange"
+    elif "News Update" in tag:
+        art = "boardroom-real"
+    hero = asset(art + ".jpg")
     head = esc(name)
     accent = "#ffbc82" if copper else "#ffe299"
     label = tag
@@ -49,6 +58,18 @@ def card(e, now, logo):
         if "News Update" in tag and lines:
             # Never extract figures from a long disclosure without their context.
             detail = lines[0] if len(lines[0]) <= 70 else "పూర్తి వివరాలు కింద లింక్‌లో"
+            deal = re.search(
+                r"completed the acquisition of (100% control of [A-Z][^,;]{2,45}),",
+                lines[0],
+            )
+            if (
+                deal
+                and e["metric"] == "M&A Update"
+                and not re.search(r"not |yet to |never ", lines[0], re.I)
+            ):
+                metric = "డీల్ పూర్తయింది"
+                info = f'<div class="metric">{metric}</div>'
+                detail = deal[1].split(" control of ")[1] + "పై 100% కంట్రోల్"
             info += f'<div class="note">{esc(detail)}</div>'
         else:
             for row in lines[:2]:
