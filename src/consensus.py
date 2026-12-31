@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import timedelta
 from src.bulletins import event
 
-ACTIONS = ["కొత్తగా కొన్నవి", "వాటా పెంచినవి", "పూర్తిగా అమ్మినవి", "వాటా తగ్గించినవి"]
+ACTIONS = ["Fresh Entry", "Stake Increased", "Complete Exit", "Stake Reduced"]
 
 
 def rankings(rows, months):
@@ -60,11 +60,11 @@ def monthly(now):
         top = item["stocks"][:4]
         yield event(
             f"{end}{cap}{i}",
-            f"{end:%b %Y} • పోల్చగలిగిన AMCలు",
+            f"{end:%b %Y} • AMC Tracker",
             cap,
             ACTIONS[i],
             [f"{name} • {count} AMCs" for name, count in top]
-            + ["షేర్ల సంఖ్య ఆధారంగా • సమాన ర్యాంకుల్లో కొన్ని మాత్రమే"],
+            + ["Share count ఆధారంగా • Tiesలో కొన్ని మాత్రమే"],
             "amcs.fund • AMC portfolios",
             "https://amcs.fund/month/" + d["month"],
         )

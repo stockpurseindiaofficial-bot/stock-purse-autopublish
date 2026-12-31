@@ -80,7 +80,7 @@ def deals(now):
     companies = {
         row[0]: row[1] for row in csv.reader(response.text.splitlines()) if len(row) > 1
     }
-    for kind, label in [("BULK", "బల్క్"), ("BLOCK", "బ్లాక్")]:
+    for kind, label in [("BULK", "Bulk"), ("BLOCK", "Block")]:
         for r in d[kind + "_DEALS_DATA"]:
             day = dateof(r["date"])
             if not 1 <= (now.date() - day).days <= 5:
@@ -97,10 +97,10 @@ def deals(now):
                 continue
             yield event(
                 f"{kind}:{day}:{party}:{side}:{r['symbol']}:{qty}:{price}",
-                f"{label} డీల్ • {day:%d %b}",
+                f"{label} Deal • {day:%d %b}",
                 companies.get(r["symbol"], r["name"]),
-                f"{side} ₹{value:,.2f} కోట్లు",
-                [party, f"{qty:,.0f} షేర్లు • సగటు ధర ₹{price:,.2f}"],
+                f"{r['buySell'].title()} • ₹{value:,.2f} Cr",
+                [party, f"{qty:,.0f} Shares • Avg Price ₹{price:,.2f}"],
                 "NSE • " + kind,
                 NSE + path,
                 r["symbol"],
@@ -119,10 +119,10 @@ def market(now, mode):
             return
         yield event(
             "flows" + str(now.date()),
-            "తాత్కాలిక గణాంకాలు",
-            "నగదు మార్కెట్",
-            "నికర లావాదేవీలు",
-            [f"{k}  ₹{flows[k]:+,.2f} కోట్లు" for k in ("FII", "DII")],
+            "Provisional Data",
+            "Cash Market",
+            "Net Flows",
+            [f"{k}  ₹{flows[k]:+,.2f} Cr" for k in ("FII", "DII")],
             "NSE • FII/DII",
             NSE + "fiidiiTradeReact",
         )
@@ -144,11 +144,11 @@ def market(now, mode):
         lines.append(f"{k}   {v:,.2f}   ({100 * (v / prev - 1):+.2f}%)")
     yield event(
         mode + str(now.date()),
-        {"pre": "ప్రీ మార్కెట్ • సూచనాత్మకం", "open": "మార్కెట్ ప్రారంభం", "close": "మార్కెట్ ముగింపు"}[
+        {"pre": "Pre-Market • Indicative", "open": "Market Open", "close": "Market Close"}[
             mode
         ],
-        f"సూచీలు • {t:%H:%M} IST",
-        "క్రితం ముగింపుతో పోలిక",
+        f"Indices • {t:%H:%M} IST",
+        "vs Previous Close",
         lines,
         "NSE • Indices",
         NSE + "allIndices",
@@ -171,29 +171,29 @@ def latest(s, now):
 topics = [
     (
         r"award(?:ing)? of (?:order|contract)|orders? received|bagged|receipt of (?:a |an )?(?:order|contract|letter of award)",
-        "కొత్త ఆర్డర్",
+        "New Order",
     ),
     (
         r"open market purchase|acquisition of shares|stake acquisition|preferential allotment|acquisition of stake",
-        "వాటాలకు సంబంధించిన ప్రకటన",
+        "Stake Update",
     ),
     (
         r"\bacquisition\b|\bmerger\b|scheme of arrangement|demerger",
-        "కొనుగోలు లేదా విలీనంపై ప్రకటన",
+        "M&A Update",
     ),
-    (r"buy.?back|bonus issue|stock split|sub.division of shares", "షేర్లపై కీలక ప్రకటన"),
-    (r"usfda|us fda|drug approval", "ఔషధ నియంత్రణ సమాచారం"),
+    (r"buy.?back|bonus issue|stock split|sub.division of shares", "Corporate Action"),
+    (r"usfda|us fda|drug approval", "Pharma Update"),
     (
         r"monetary policy|repo rate|cash reserve ratio|financial stability report",
-        "ఆర్‌బీఐ కీలక సమాచారం",
+        "RBI Update",
     ),
     (
         r"framework for|mutual funds? regulations|index derivatives|margin requirements|short selling",
-        "నియంత్రణ మార్పులపై సమాచారం",
+        "Regulatory Update",
     ),
     (
         r"default on payment|insolvency resolution|credit rating downgrade",
-        "రుణాలపై కీలక సమాచారం",
+        "Debt Update",
     ),
 ]
 
@@ -213,10 +213,10 @@ def filing(sym, name, text, url, source):
     if investor and re.search(
         "acqui|allot|purchas|invested|stake|subscription to", text, re.I
     ):
-        topic = "ఇన్వెస్టర్‌కు సంబంధించిన ఫైలింగ్"
+        topic = "Investor Filing"
     if not topic or not text or len(text) > 480:
         return
-    yield event(url, source + " • తాజా సమాచారం", name, topic, [text], source, url, sym)
+    yield event(url, source + " • News Update", name, topic, [text], source, url, sym)
 
 
 def filings(now):
@@ -293,16 +293,16 @@ def ipo(now, mode, state):
             if not sym or not name:
                 continue
             key = f"IPO:{sym}:{start}"
-            info = [f"ప్రారంభం {start:%d %b}  •  ముగింపు {end:%d %b}"]
+            info = [f"Open {start:%d %b}  •  Close {end:%d %b}"]
             if r.get("issuePrice"):
-                info.append("ఇష్యూ ధర " + str(r["issuePrice"]))
+                info.append("Issue Price " + str(r["issuePrice"]))
             if mode == "tomorrow":
                 if start == today + timedelta(days=1):
                     yield event(
                         key + mode,
                         "రేపటి IPO",
                         name,
-                        "రేపు ప్రారంభం",
+                        "రేపు Open అవుతోంది",
                         info,
                         "NSE • IPO",
                         NSE + path,
@@ -314,22 +314,22 @@ def ipo(now, mode, state):
             saved = state.get(key, {})
             if mode == "brief":
                 label = (
-                    "ఈరోజు ప్రారంభం"
+                    "ఈరోజు Open అవుతోంది"
                     if today == start
-                    else "ఈరోజే చివరి రోజు"
+                    else "ఈరోజే Last Day"
                     if today == end
-                    else "బిడ్డింగ్ కొనసాగుతోంది"
+                    else "Bidding ఇంకా Open ఉంది"
                 )
                 if saved and dateof(saved["date"]) < today:
                     day = dateof(saved["date"])
-                    prefix = "డే 1" if day == start else day.strftime("%d %b")
+                    prefix = "Day 1" if day == start else day.strftime("%d %b")
                     info.append(
-                        f"{prefix} • {saved['time']} వరకు సబ్‌స్క్రిప్షన్ {saved['ratio']}×"
+                        f"{prefix} • {saved['time']} వరకు Subscription {saved['ratio']}×"
                     )
                     info += saved["details"]
                 yield event(
                     key + str(today) + mode,
-                    "ఉదయం • IPO",
+                    "IPO Morning Brief",
                     name,
                     label,
                     info,
@@ -350,9 +350,9 @@ def ipo(now, mode, state):
             ratio = f"{number(ratio):.2f}"
             details = []
             if bids not in (None, "", "-"):
-                details.append(f"బిడ్లు వచ్చిన షేర్లు {number(bids):,.0f}")
+                details.append(f"Shares Bid {number(bids):,.0f}")
             if r.get("noOfSharesOffered") not in (None, "", "-"):
-                details.append(f"ఆఫర్ చేసిన షేర్లు {number(r['noOfSharesOffered']):,.0f}")
+                details.append(f"Shares Offered {number(r['noOfSharesOffered']):,.0f}")
             stamp = now.strftime("%H:%M")
             if saved.get("date") != str(today) or saved.get("hour") != now.strftime(
                 "%Y%m%d%H"
@@ -367,10 +367,10 @@ def ipo(now, mode, state):
             if mode != "record":
                 yield event(
                     key + now.strftime("%Y%m%d%H"),
-                    "IPO • బిడ్డింగ్",
+                    "IPO Update",
                     name,
-                    f"{ratio}× సబ్‌స్క్రిప్షన్",
-                    details + info + [f"{stamp} IST వద్ద NSEలో కనిపించిన గణాంకాలు"],
+                    f"{ratio}× Subscription",
+                    details + info + [f"{stamp} IST NSE Update"],
                     "NSE • IPO",
                     NSE + path,
                     sym,

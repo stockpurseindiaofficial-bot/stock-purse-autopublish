@@ -56,7 +56,7 @@ def draw(e, now, dest):
  <div style="font-weight:800;color:#f6dc93;font-size:54px;line-height:1.45">{esc(e["metric"])}</div>
  <div style="font-size:{size}px;line-height:1.45;overflow-wrap:anywhere">{items}</div>"""
     doc = _shell(body, now.strftime("%d %b %Y • %H:%M IST"), e["source"], uri).replace(
-        "Source:</strong>", "మూలం:</strong>"
+        "Source:</strong>", "Source:</strong>"
     )
     if uri:
         with Image.open(io.BytesIO(base64.b64decode(uri.split(",")[1]))) as im:
@@ -75,33 +75,8 @@ def draw(e, now, dest):
 
 
 def caption(e, limit=500):
-    suffix = f"\nమూలం • {e['source']}\n{e['url']}"
+    suffix = f"\nSource • {e['source']}\n{e['url']}"
     main = f"{e['tag']}\n{e['name']} • {e['metric']}"
-    english = next(
-        (
-            v
-            for k, v in [
-                ("రేపు", "Opens tomorrow"),
-                ("ఈరోజు ప్రారంభం", "Opens today"),
-                ("చివరి", "Closes today"),
-                ("సబ్‌స్క్రిప్షన్", "Subscription update"),
-                ("అమ్మకం", "Sale"),
-                ("కొనుగోలు", "Purchase"),
-                ("కొత్తగా కొన్నవి", "Fresh entries"),
-                ("వాటా పెంచినవి", "Stake increases"),
-                ("పూర్తిగా అమ్మినవి", "Complete exits"),
-                ("వాటా తగ్గించినవి", "Stake reductions"),
-                ("బిడ్డింగ్", "Bidding open"),
-                ("హోల్డింగ్స్", "Portfolio changes"),
-                ("మార్కెట్ ప్రారంభం", "Market open"),
-                ("ముగింపు", "Market close"),
-                ("ప్రీ మార్కెట్", "Pre-open"),
-            ]
-            if k in e["metric"] + " " + e["tag"]
-        ),
-        "Market update",
-    )
-    main += "\n" + english
     for line in e["lines"]:
         if len(main + line + suffix) + 1 > limit:
             break
@@ -154,7 +129,10 @@ def channels():
         result["instagram"] = publish_to_instagram
     if cfg.THREADS_ACCESS_TOKEN and cfg.THREADS_USER_ID:
         result["threads"] = publish_to_threads
-    if cfg.FB_PAGE_TOKEN:
+    if cfg.MAKE_FACEBOOK_WEBHOOK:
+        from src.publishers.make_page import send
+        result["facebook"]=send
+    elif cfg.FB_PAGE_TOKEN:
         result["facebook"] = publish_to_facebook_page
     return result
 
@@ -166,7 +144,7 @@ def fingerprint(e):
 def deliver(e, now, state, save):
     key = fingerprint(e)
     destinations = channels()
-    if "facebook" in destinations:
+    if destinations.get("facebook") is publish_to_facebook_page:
         from src.publishers.meta_publisher import verify_page
         try:
             verify_page()

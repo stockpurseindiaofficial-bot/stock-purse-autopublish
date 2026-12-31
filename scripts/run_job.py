@@ -60,7 +60,9 @@ def main():
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
     errors = 0
-    if cfg.FB_PAGE_TOKEN:
+    if cfg.MAKE_FACEBOOK_WEBHOOK:
+        print("Facebook routing via Make configured")
+    elif cfg.FB_PAGE_TOKEN:
         from src.publishers.meta_publisher import verify_page
         try:
             verify_page()
@@ -69,7 +71,7 @@ def main():
             errors += 1
             print("::warning::Facebook Page verification failed")
     else:
-        print("::warning::Facebook not enabled. Missing FB_PAGE_TOKEN")
+        print("::warning::Facebook not enabled. Missing Make or Page credentials")
     if cfg.DRY_RUN and cfg.BUFFER_API_KEY:
         from src.publishers.x_publisher import _get_buffer_channels
 

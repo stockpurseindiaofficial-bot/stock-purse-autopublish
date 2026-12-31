@@ -37,3 +37,4 @@ BUFFER_X_CHANNEL_ID = os.getenv("BUFFER_X_CHANNEL_ID", "")
 GITHUB_RAW_BASE_URL = os.getenv("GITHUB_RAW_BASE_URL", "")
 
 DRY_RUN = os.getenv("DRY_RUN", "true").lower() in ("1", "true", "yes")
+MAKE_FACEBOOK_WEBHOOK = os.getenv("MAKE_FACEBOOK_WEBHOOK", "")
