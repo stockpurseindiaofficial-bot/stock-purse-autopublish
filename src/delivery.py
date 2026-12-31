@@ -162,7 +162,31 @@ def deliver(e, now, state, save):
         return
     path = Path("out" if cfg.DRY_RUN else "published") / (key + ".png")
     if not path.exists():
-        draw(e, now, path)
+        frame = Path("assets/approved") / (key + ".png")
+        clip = frame.with_suffix(".mp4")
+        path.parent.mkdir(exist_ok=True)
+        if frame.exists():
+            with Image.open(frame) as im:
+                im.verify()
+            path.write_bytes(frame.read_bytes())
+        elif clip.exists():
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-loglevel",
+                    "error",
+                    "-i",
+                    str(clip),
+                    "-frames:v",
+                    "1",
+                    str(path),
+                ],
+                check=True,
+                timeout=20,
+            )
+        else:
+            draw(e, now, path)
     if cfg.DRY_RUN:
         print("Preview", path, caption(e, 280))
         return

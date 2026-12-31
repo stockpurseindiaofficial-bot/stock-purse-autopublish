@@ -338,7 +338,7 @@ def ipo(now, mode, state):
                     sym,
                 )
                 continue
-            if saved.get("hour") == now.strftime("%Y%m%d%H") and saved.get("sent"):
+            if saved.get("hour") == now.strftime("%Y%m%d%H") and mode == "record":
                 continue
             ratio = r.get("noOfTotalMeantcons")
             bids = r.get("noOfSharesBidcons")
@@ -354,10 +354,8 @@ def ipo(now, mode, state):
             if r.get("noOfSharesOffered") not in (None, "", "-"):
                 details.append(f"ఆఫర్ చేసిన షేర్లు {number(r['noOfSharesOffered']):,.0f}")
             stamp = now.strftime("%H:%M")
-            if (
-                saved.get("date") != str(today)
-                or mode != "record"
-                or saved.get("time", "") < "17:00"
+            if saved.get("date") != str(today) or saved.get("hour") != now.strftime(
+                "%Y%m%d%H"
             ):
                 state[key] = dict(
                     date=str(today),

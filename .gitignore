@@ -8,3 +8,4 @@ logos_cache/
 .DS_Store
 
 !published/*.png
+!assets/approved/*.png

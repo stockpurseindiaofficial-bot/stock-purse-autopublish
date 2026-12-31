@@ -59,6 +59,21 @@ def main():
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
     errors = 0
+    if cfg.DRY_RUN and cfg.BUFFER_API_KEY:
+        from src.publishers.x_publisher import _get_buffer_channels
+
+        for ch in _get_buffer_channels():
+            print(
+                "Buffer check",
+                ch["service"],
+                "brand match",
+                "stockpurse" in ch["name"].lower().replace(" ", ""),
+                "X override match",
+                ch["id"] == cfg.BUFFER_X_CHANNEL_ID,
+            )
+        if not _get_buffer_channels():
+            print("::warning::Buffer channel lookup failed")
+            errors += 1
     for fn, args in jobs(now, state):
         try:
             for e in fn(*args):
