@@ -44,29 +44,27 @@ def rankings(rows, months):
 
 
 def monthly(now):
+    if now.strftime("%Y-%m") == "2026-12": return  # November preview only
+    import json
+
     end = now.date().replace(day=1) - timedelta(days=1)
-    prev = end.replace(day=1) - timedelta(days=1)
-    months = [d.strftime("%Y-%m") for d in [prev, end]]
-    path = Path("data") / (months[-1] + ".csv")
+    path = Path("data") / (end.strftime("%Y-%m") + ".json")
     if not path.exists():
-        print("::warning::Awaiting consolidated AMC disclosures", months[-1])
         return
-    with path.open(encoding="utf-8-sig") as f:
-        scores, houses = rankings(csv.DictReader(f), months)
-    if len(houses) < 2:
-        raise ValueError("Not a multi-AMC snapshot")
-    for cap in ["Large Cap", "Mid Cap", "Small Cap"]:
-        for i, label in enumerate(ACTIONS):
-            top = sorted(scores[cap, i].items(), key=lambda pair: (-pair[1], pair[0]))[
-                :4
-            ]
-            if top:
-                yield event(
-                    f"{end}{cap}{i}",
-                    f"{end:%b %Y} • {len(houses)} ఫండ్ హౌస్‌లు",
-                    cap,
-                    label,
-                    [f"{name} • {count} AMCs" for name, count in top],
-                    "AMC disclosures • AMFI",
-                    f"https://github.com/stockpurseindiaofficial-bot/stock-purse-autopublish/blob/main/{path}",
-                )
+    d = json.loads(path.read_text())
+    if d["month"] != end.strftime("%Y-%m") or len(d["tops"]) != 12:
+        return
+    for item in d["tops"]:
+        cap = item["cap"] + " Cap"
+        i = item["action"]
+        top = item["stocks"][:4]
+        yield event(
+            f"{end}{cap}{i}",
+            f"{end:%b %Y} • పోల్చగలిగిన AMCలు",
+            cap,
+            ACTIONS[i],
+            [f"{name} • {count} AMCs" for name, count in top]
+            + ["షేర్ల సంఖ్య ఆధారంగా • సమాన ర్యాంకుల్లో కొన్ని మాత్రమే"],
+            "amcs.fund • AMC portfolios",
+            "https://amcs.fund/month/" + d["month"],
+        )

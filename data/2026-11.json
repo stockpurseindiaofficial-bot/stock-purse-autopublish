@@ -1,0 +1,481 @@
+{
+  "month": "2026-11",
+  "previous": "2026-10",
+  "coverage": 1286,
+  "skipped": {
+    "uncertain_pairs": 953,
+    "unclassified": 102
+  },
+  "tops": [
+    {
+      "cap": "Large",
+      "action": 0,
+      "stocks": [
+        [
+          "Ambuja Cements Limited",
+          4
+        ],
+        [
+          "DLF Limited",
+          4
+        ],
+        [
+          "Asian Paints Limited",
+          3
+        ],
+        [
+          "Bharat Petroleum Corporation Limited",
+          2
+        ],
+        [
+          "Cholamandalam Investment and Finance Company Limited",
+          2
+        ],
+        [
+          "Cipla Limited",
+          2
+        ],
+        [
+          "Godrej Consumer Products Limited",
+          2
+        ],
+        [
+          "Hindustan Zinc Limited",
+          2
+        ],
+        [
+          "Indian Oil Corporation Limited",
+          2
+        ],
+        [
+          "Muthoot Finance Limited",
+          2
+        ],
+        [
+          "Power Finance Corporation Limited",
+          2
+        ],
+        [
+          "Tata Consultancy Services Limited",
+          2
+        ],
+        [
+          "Trent Limited",
+          2
+        ],
+        [
+          "Union Bank of India",
+          2
+        ],
+        [
+          "Vedanta Limited",
+          2
+        ]
+      ]
+    },
+    {
+      "cap": "Large",
+      "action": 1,
+      "stocks": [
+        [
+          "Hindalco Industries Limited",
+          32
+        ],
+        [
+          "Larsen & Toubro Limited",
+          29
+        ],
+        [
+          "Tata Consultancy Services Limited",
+          28
+        ],
+        [
+          "Jio Financial Services Limited",
+          27
+        ]
+      ]
+    },
+    {
+      "cap": "Large",
+      "action": 2,
+      "stocks": [
+        [
+          "Adani Green Energy Limited",
+          5
+        ],
+        [
+          "Life Insurance Corporation Of India",
+          5
+        ],
+        [
+          "Nestle India Limited",
+          4
+        ],
+        [
+          "Adani Energy Solutions Limited",
+          3
+        ],
+        [
+          "Avenue Supermarts Limited",
+          3
+        ],
+        [
+          "Eicher Motors Limited",
+          3
+        ],
+        [
+          "Hindustan Zinc Limited",
+          3
+        ],
+        [
+          "Hitachi Energy India Limited",
+          3
+        ],
+        [
+          "Indian Railway Finance Corporation Limited",
+          3
+        ],
+        [
+          "LTM Limited",
+          3
+        ],
+        [
+          "SBI Life Insurance Company Limited",
+          3
+        ]
+      ]
+    },
+    {
+      "cap": "Large",
+      "action": 3,
+      "stocks": [
+        [
+          "Bharti Airtel Limited",
+          36
+        ],
+        [
+          "Tata Steel Limited",
+          32
+        ],
+        [
+          "Bajaj Auto Limited",
+          31
+        ],
+        [
+          "Mahindra & Mahindra Limited",
+          31
+        ]
+      ]
+    },
+    {
+      "cap": "Mid",
+      "action": 0,
+      "stocks": [
+        [
+          "PI Industries Limited",
+          5
+        ],
+        [
+          "Kalyan Jewellers India Limited",
+          4
+        ],
+        [
+          "JSW Energy Limited",
+          3
+        ],
+        [
+          "Premier Energies Limited",
+          3
+        ],
+        [
+          "Sona BLW Precision Forgings Limited",
+          3
+        ],
+        [
+          "Supreme Industries Limited",
+          3
+        ],
+        [
+          "The Indian Hotels Company Limited",
+          3
+        ]
+      ]
+    },
+    {
+      "cap": "Mid",
+      "action": 1,
+      "stocks": [
+        [
+          "Zydus Lifesciences Limited",
+          27
+        ],
+        [
+          "Lupin Limited",
+          24
+        ],
+        [
+          "Aurobindo Pharma Limited",
+          23
+        ],
+        [
+          "Motilal Oswal Financial Services Limited",
+          23
+        ],
+        [
+          "Nippon Life India Asset Management Limited",
+          23
+        ]
+      ]
+    },
+    {
+      "cap": "Mid",
+      "action": 2,
+      "stocks": [
+        [
+          "Havells India Limited",
+          7
+        ],
+        [
+          "Lodha Developers Limited",
+          4
+        ],
+        [
+          "Oracle Financial Services Software Limited",
+          4
+        ],
+        [
+          "Dabur India Limited",
+          3
+        ],
+        [
+          "GMR AIRPORTS LIMITED",
+          3
+        ],
+        [
+          "Glenmark Pharmaceuticals Limited",
+          3
+        ],
+        [
+          "KEI Industries Limited",
+          3
+        ],
+        [
+          "Suzlon Energy Limited",
+          3
+        ],
+        [
+          "The Phoenix Mills Limited",
+          3
+        ]
+      ]
+    },
+    {
+      "cap": "Mid",
+      "action": 3,
+      "stocks": [
+        [
+          "Marico Limited",
+          25
+        ],
+        [
+          "The Federal Bank  Limited",
+          23
+        ],
+        [
+          "AU Small Finance Bank Limited",
+          22
+        ],
+        [
+          "IDFC First Bank Limited",
+          22
+        ]
+      ]
+    },
+    {
+      "cap": "Small",
+      "action": 0,
+      "stocks": [
+        [
+          "Data Patterns (India) Limited",
+          4
+        ],
+        [
+          "FORCE MOTORS LTD",
+          3
+        ],
+        [
+          "Happy Forgings Limited",
+          3
+        ],
+        [
+          "Angel One Limited",
+          2
+        ],
+        [
+          "Emami Limited",
+          2
+        ],
+        [
+          "Emcure Pharmaceuticals Limited",
+          2
+        ],
+        [
+          "Gland Pharma Limited",
+          2
+        ],
+        [
+          "IIFL Finance Limited",
+          2
+        ],
+        [
+          "Lumax Industries Limited",
+          2
+        ],
+        [
+          "Restaurant Brands Asia Limited",
+          2
+        ],
+        [
+          "Sansera Engineering Limited",
+          2
+        ],
+        [
+          "Shadowfax Technologies Limited",
+          2
+        ],
+        [
+          "Shyam Metalics and Energy Limited",
+          2
+        ],
+        [
+          "Sri Lotus Developers and Realty Limited",
+          2
+        ],
+        [
+          "Syrma SGS Technology Limited",
+          2
+        ],
+        [
+          "Tata Elxsi Limited",
+          2
+        ],
+        [
+          "Unimech Aerospace and Manufacturing Limited",
+          2
+        ]
+      ]
+    },
+    {
+      "cap": "Small",
+      "action": 1,
+      "stocks": [
+        [
+          "Bandhan Bank Limited",
+          25
+        ],
+        [
+          "Central Depository Services (India) Limited",
+          24
+        ],
+        [
+          "Computer Age Management Services Limited",
+          24
+        ],
+        [
+          "LIC Housing Finance Limited",
+          21
+        ]
+      ]
+    },
+    {
+      "cap": "Small",
+      "action": 2,
+      "stocks": [
+        [
+          "Indian Energy Exchange Limited",
+          7
+        ],
+        [
+          "Granules India Limited",
+          4
+        ],
+        [
+          "Inox Wind Limited",
+          4
+        ],
+        [
+          "Aadhar Housing Finance Limited",
+          3
+        ],
+        [
+          "Aditya Birla Sun Life AMC Limited",
+          3
+        ],
+        [
+          "Amber Enterprises India Limited",
+          3
+        ],
+        [
+          "Dr.Agarwals Eye Hospital Limited",
+          3
+        ],
+        [
+          "RBL Bank Limited",
+          3
+        ],
+        [
+          "Teamlease Services Limited",
+          3
+        ]
+      ]
+    },
+    {
+      "cap": "Small",
+      "action": 3,
+      "stocks": [
+        [
+          "Navin Fluorine International Limited",
+          20
+        ],
+        [
+          "Ujjivan Small Finance Bank Limited",
+          18
+        ],
+        [
+          "Ather Energy Limited",
+          17
+        ],
+        [
+          "Crompton Greaves Consumer Electricals Limited",
+          16
+        ],
+        [
+          "Indian Energy Exchange Limited",
+          16
+        ],
+        [
+          "Inox Wind Limited",
+          16
+        ],
+        [
+          "Manappuram Finance Limited",
+          16
+        ],
+        [
+          "Syrma SGS Technology Limited",
+          16
+        ]
+      ]
+    }
+  ],
+  "totals": {
+    "aum": 8940595.3,
+    "aum_gross": 9247028.6,
+    "dup_fof": 212405.5,
+    "dup_inter": 94027.8,
+    "n_amcs": 56,
+    "n_schemes": 2184,
+    "amfi": 8313535.5,
+    "cov": 107.5
+  }
+}
