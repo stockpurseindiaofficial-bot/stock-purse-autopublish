@@ -30,6 +30,7 @@ jobs:
           sudo apt-get install -y fonts-noto-core ffmpeg
       - run: python scripts/run_job.py
         env:
+          RECOVER_NEWS: ${{ github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Deliver verified NSE opening and missing Raymond destination once' && vars.DRY_RUN != 'true' }}
           CHROME_BIN: /usr/bin/google-chrome
           DRY_RUN: ${{ github.event_name != 'schedule' || vars.DRY_RUN == 'true' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

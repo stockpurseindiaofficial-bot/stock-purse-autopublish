@@ -59,6 +59,32 @@ def main():
     if not cfg.DRY_RUN and os.getenv("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
+    if os.getenv("RECOVER_NEWS") == "true" and os.getenv("GITHUB_ACTIONS") == "true":
+        from src.delivery import fingerprint
+        from src.publishers.x_publisher import _buffer_graphql
+        import time
+        if len(channels()) != 4 or now.date().isoformat() != "2026-12-31":
+            raise RuntimeError("Check date or channels")
+        cfg.DRY_RUN = False
+        for e in [*market(now,"open"), *filings(now)]:
+            key = fingerprint(e)
+            if key == "f6768df32f07a02e08b80b51":
+                e.update(name="మార్కెట్ ఓపెనింగ్",metric="Open vs Previous Close")
+            elif key == "4658761ba0431f60c69fcfa2":
+                e["lines"]=["JK Maini Global Aerospace ద్వారా జర్మనీకి చెందిన Deharde GmbHపై 100% కంట్రోల్ తీసుకుంది. డిసెంబర్ 30న డీల్ పూర్తయింది."]
+            else:
+                continue
+            deliver(e,now,state,save)
+        time.sleep(15)
+        for key in ("f6768df32f07a02e08b80b51","4658761ba0431f60c69fcfa2"):
+            for svc,v in state.get(key,{}).items():
+                if svc != "facebook" and v.startswith("accepted:"):
+                    for args in ("input:{id:$id}", "id:$id"):
+                        r=_buffer_graphql("query($id:PostId!){post("+args+"){status externalLink}}",{"id":v.split(":")[1]})
+                        if r.get("data"):
+                            print("Buffer check",key,svc,r["data"])
+                            break
+        return
     errors = 0
     if cfg.MAKE_FACEBOOK_WEBHOOK:
         print("Facebook routing via Make configured")
