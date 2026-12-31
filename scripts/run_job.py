@@ -59,30 +59,6 @@ def main():
     if not cfg.DRY_RUN and os.getenv("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
-    if os.getenv("LIVE_CHECK") == "true" and os.getenv("GITHUB_ACTIONS") == "true":
-        from src.delivery import fingerprint
-        from src.publishers.x_publisher import _buffer_graphql
-        import time
-        if len(channels()) != 4 or not cfg.MAKE_FACEBOOK_WEBHOOK:
-            raise RuntimeError("Missing destination")
-        e = dict(key="mf-count-vs-price-example-dec26",symbol="",tag="Mutual Funds",
-            name="Holding value పెరిగింది",metric="ఫండ్ ఇంకా shares కొందా?",
-            lines=["Oct • 100 shares × ₹100 = ₹10,000","Nov • 100 shares × ₹120 = ₹12,000",
-                   "Value 20% పెరిగినా, share count మారలేదు."],
-            source="Stock Purse • Example",url="")
-        cfg.DRY_RUN = False
-        try:
-            deliver(e,now,state,save)
-        finally:
-            time.sleep(15)
-            for svc,v in state.get(fingerprint(e),{}).items():
-                if svc != "facebook" and v.startswith("accepted:"):
-                    for args in ("input:{id:$id}", "id:$id"):
-                        r=_buffer_graphql("query($id:PostId!){post("+args+"){status externalLink}}",{"id":v.split(":")[1]})
-                        if r.get("data"):
-                            print("Buffer check",svc,r["data"])
-                            break
-        return
     errors = 0
     if cfg.MAKE_FACEBOOK_WEBHOOK:
         print("Facebook routing via Make configured")
