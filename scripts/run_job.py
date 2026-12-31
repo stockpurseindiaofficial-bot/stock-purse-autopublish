@@ -14,7 +14,7 @@ from src.bulletins import (
 )
 from src.consensus import monthly
 from src.leads import monitor, match
-from src.delivery import deliver, persist, cfg, channels
+from src.delivery import deliver, persist, cfg, channels, reconcile_buffer
 
 
 def jobs(n, state):
@@ -59,6 +59,7 @@ def main():
     if not cfg.DRY_RUN and os.getenv("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
+    reconcile_buffer(state, save)
     errors = 0
     if cfg.MAKE_FACEBOOK_WEBHOOK:
         print("Facebook routing via Make configured")

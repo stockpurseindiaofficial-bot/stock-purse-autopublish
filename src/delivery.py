@@ -168,7 +168,10 @@ def deliver(e, now, state, save):
                 "failed",
                 "error",
             ):
-                record[svc] = "accepted:" + str(res["id"])
+                prefix = "accepted:"
+                if res.get("via") == "buffer_free_api":
+                    prefix = "sent:" if res.get("status") == "sent" else "processing:"
+                record[svc] = prefix + str(res["id"])
                 print("Accepted", svc, res["id"], res.get("status"))
             else:
                 print(
@@ -182,3 +185,43 @@ def deliver(e, now, state, save):
         save()
     if failed:
         raise RuntimeError("Unconfirmed: " + ",".join(failed))
+
+
+def reconcile_buffer(state, save):
+    """Confirm asynchronous deliveries without duplicating outstanding requests."""
+    from src.publishers.x_publisher import _buffer_graphql
+
+    if cfg.DRY_RUN or not cfg.BUFFER_API_KEY:
+        return
+    for key, record in state.items():
+        if not isinstance(record, dict):
+            continue
+        for svc in ("instagram", "threads", "x"):
+            value = record.get(svc, "")
+            if not isinstance(value, str) or not re.fullmatch("processing:[a-f0-9]{24}", value):
+                continue
+            post_id = value.split(":")[1]
+            try:
+                for args in ("input:{id:$id}", "id:$id"):
+                    result = _buffer_graphql(
+                        "query($id:PostId!){post("+args+"){status externalLink}}",
+                        {"id":post_id},
+                    )
+                    post = (result.get("data") or {}).get("post")
+                    if post:
+                        break
+                if not post:
+                    print("::warning::Receipt unavailable", svc, key)
+                    continue
+                status = post.get("status")
+                if status == "sent":
+                    record[svc] = "sent:" + post_id
+                    print("Published",svc,post.get("externalLink"))
+                elif status in ("failed","error"):
+                    record[svc] = "failed-review:" + post_id
+                    print("::warning::Buffer delivery failed",svc,key)
+                else:
+                    print("Waiting for Buffer",svc,key)
+            except Exception as exc:
+                print("::warning::Receipt lookup failed",svc,type(exc).__name__)
+    save()
