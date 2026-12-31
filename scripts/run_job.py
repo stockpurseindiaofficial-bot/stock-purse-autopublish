@@ -70,7 +70,10 @@ def main():
         e=dict(key=url, tag="Metals",name="US • Refined Copper",metric="Import Tariff",
             lines=["1 Jan 2027 నుంచి 15%", "1 Jan 2028 నుంచి 30%", "ఆర్డర్‌లో లిస్ట్ చేసిన importsకి మాత్రమే. కొన్ని మినహాయింపులు ఉన్నాయి."],
             source="White House",url=url,symbol=None)
-        deliver(e,now,state,save)
+        try:
+            deliver(e,now,state,save)
+        except RuntimeError as error:
+            print("Delivery check",type(error).__name__)
         time.sleep(15)
         for key in (fingerprint(e),):
             for svc,v in state.get(key,{}).items():

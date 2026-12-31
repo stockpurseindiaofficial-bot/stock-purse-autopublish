@@ -203,7 +203,7 @@ def deliver(e, now, state, save):
                 print("Accepted", svc, res["id"], res.get("status"))
             else:
                 print(
-                    "Rejected", svc, str(res.get("error") or res.get("skipped"))[:180]
+                    "Rejected", svc, res.get("status"), res.get("id"), str(res.get("error") or res.get("skipped"))[:180]
                 )
                 del record[svc]
                 failed.append(svc)
