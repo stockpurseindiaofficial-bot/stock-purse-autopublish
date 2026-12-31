@@ -13,7 +13,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,9 +28,24 @@ jobs:
           pip install -q -r requirements.txt
           python -m unittest discover -s tests
           sudo apt-get install -y fonts-noto-core ffmpeg
-      - run: python scripts/run_job.py
+      - name: Scan verified sources
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != schedule || "$DRY_RUN" == true ]]; then
+            python scripts/run_job.py
+            exit 0
+          fi
+          # Keep polling during scheduler delays. Avoid overlapping publishers.
+          deadline=$((SECONDS + 3300))
+          failed=0
+          while true; do
+            next=$((SECONDS + 300))
+            git pull --ff-only --quiet origin main
+            python scripts/run_job.py || failed=1
+            if (( next > deadline || SECONDS >= deadline )); then break; fi
+            if (( next > SECONDS )); then sleep "$((next - SECONDS))"; fi
+          done
+          exit "$failed"
         env:
-          RECOVER_NEWS: ${{ github.event_name == 'push' && github.run_attempt == 1 && github.event.head_commit.message == 'Retry missing Instagram copper delivery and check existing receipts' && vars.DRY_RUN != 'true' }}
           CHROME_BIN: /usr/bin/google-chrome
           DRY_RUN: ${{ github.event_name != 'schedule' || vars.DRY_RUN == 'true' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

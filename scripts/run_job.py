@@ -59,31 +59,6 @@ def main():
     if not cfg.DRY_RUN and os.getenv("GITHUB_ACTIONS") != "true":
         raise RuntimeError("Cloud only")
     print(now, "Channels:", list(channels()), "Preview:", cfg.DRY_RUN)
-    if os.getenv("RECOVER_NEWS") == "true" and os.getenv("GITHUB_ACTIONS") == "true":
-        from src.delivery import fingerprint
-        from src.publishers.x_publisher import _buffer_graphql
-        import time
-        if len(channels()) != 4 or now.date().isoformat() != "2026-12-31":
-            raise RuntimeError("Check date or channels")
-        cfg.DRY_RUN = False
-        url="https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/"
-        e=dict(key=url, tag="Metals",name="US • Refined Copper",metric="Import Tariff",
-            lines=["1 Jan 2027 నుంచి 15%", "1 Jan 2028 నుంచి 30%", "ఆర్డర్‌లో లిస్ట్ చేసిన importsకి మాత్రమే. కొన్ని మినహాయింపులు ఉన్నాయి."],
-            source="White House",url=url,symbol=None)
-        try:
-            deliver(e,now,state,save)
-        except RuntimeError as error:
-            print("Delivery check",type(error).__name__)
-        time.sleep(15)
-        for key in (fingerprint(e),):
-            for svc,v in state.get(key,{}).items():
-                if svc != "facebook" and v.startswith("accepted:"):
-                    for args in ("input:{id:$id}", "id:$id"):
-                        r=_buffer_graphql("query($id:PostId!){post("+args+"){status externalLink}}",{"id":v.split(":")[1]})
-                        if r.get("data"):
-                            print("Buffer check",key,svc,r["data"])
-                            break
-        return
     errors = 0
     if cfg.MAKE_FACEBOOK_WEBHOOK:
         print("Facebook routing via Make configured")
