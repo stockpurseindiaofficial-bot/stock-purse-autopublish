@@ -11,8 +11,9 @@ from src.bulletins import (
     ipo,
     market,
     deals,
-    monthly,
 )
+from src.consensus import monthly
+from src.leads import redbox, match
 from src.delivery import deliver, persist, cfg, channels
 
 
@@ -74,28 +75,19 @@ def main():
         if not _get_buffer_channels():
             print("::warning::Buffer channel lookup failed")
             errors += 1
-    if os.getenv("LIVE_CHECK")=="true" and not cfg.DRY_RUN:
-        from src.delivery import fingerprint
-        from src.publishers.x_publisher import _buffer_graphql,_get_buffer_channels
-        import time
-        for ch in _get_buffer_channels():
-            if "stockpurse" in ch["name"].lower().replace(" ",""):
-                print("Brand",ch["service"],ch["name"])
-        e=next(x for x in deals(now) if x["symbol"]=="DIVISLAB" and "MORGAN STANLEY" in x["key"] and "30 Dec" in x["tag"])
-        try: deliver(e,now,state,save)
-        finally:
-            for svc,v in state.get(fingerprint(e),{}).items():
-                if not v.startswith("accepted:"):continue
-                for param in ("input:{id:$id}","id:$id"):
-                    data=_buffer_graphql("query($id:PostId!){post("+param+"){status externalLink}}",{"id":v.split(":")[1]})
-                    if data.get("data",{}).get("post"):
-                        print("Delivery",svc,data["data"]["post"])
-                        break
-                    print(str(data.get("errors"))[:180])
-        return
+    try:
+        leads = redbox(now)
+    except Exception as ex:
+        print("::warning::Redbox unavailable", type(ex).__name__)
+        leads = []
     for fn, args in jobs(now, state):
         try:
-            for e in fn(*args):
+            events = fn(*args)
+            if fn == filings:
+                events = sorted(events, key=lambda e: not match(e, leads))
+            for e in events:
+                if fn == filings and match(e, leads):
+                    print("Redbox company matched to NSE", e["symbol"])
                 try:
                     deliver(e, now, state, save)
                 except Exception as ex:

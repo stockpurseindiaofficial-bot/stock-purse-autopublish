@@ -78,7 +78,7 @@ def publish_via_buffer(
     if not channel_id:
         return {"skipped": f"No {service} channel connected in Buffer"}
 
-    char_limit = {"x": 280, "twitter": 280, "threads": 500, "instagram": 2200}.get(svc, 280)
+    char_limit = {"x": 280, "twitter": 280, "facebook": 500, "threads": 500, "instagram": 2200}.get(svc, 280)
 
     if not public_image_url or len(caption)>char_limit:
         raise ValueError("Card or caption invalid")
