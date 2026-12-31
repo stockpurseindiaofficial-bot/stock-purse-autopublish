@@ -17,16 +17,7 @@ from src.leads import monitor, match
 from src.delivery import deliver, persist, cfg, channels
 
 
-def year_review(n):
-    yield dict(key='year-2026-nifty',tag="2026 • Year in Review",name="NIFTY 50",
-               metric="ఏడాదిలో 3.14% డౌన్",
-               lines=["చివరి సెషన్‌లో మాత్రం +0.92%", "డిసెంబర్ 31 క్లోజ్  25,309.90"],
-               source="NSE • Indices",url="https://nsearchives.nseindia.in/content/indices/ind_close_all_31122026.csv",symbol=None)
-
-
 def jobs(n, state):
-    if n.date().isoformat()=="2027-01-01" and n.hour < 6:
-        yield year_review, (n,)
     yield filings, (n,)
     for source in feeds:
         yield rss, (n, source)
