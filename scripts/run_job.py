@@ -13,7 +13,7 @@ from src.bulletins import (
     deals,
 )
 from src.consensus import monthly
-from src.leads import redbox, match
+from src.leads import monitor, match
 from src.delivery import deliver, persist, cfg, channels
 
 
@@ -36,7 +36,7 @@ def jobs(n, state):
         yield ipo, (n, "hourly", state)
     for mode, start, end in [
         ("pre", 548, 555),
-        ("open", 555, 580),
+        ("open", 555, 630),
         ("close", 935, 965),
         ("flows", 1110, 1170),
     ]:
@@ -66,17 +66,13 @@ def main():
         if len(channels()) != 4 or now.date().isoformat() != "2026-12-31":
             raise RuntimeError("Check date or channels")
         cfg.DRY_RUN = False
-        for e in [*market(now,"open"), *filings(now)]:
-            key = fingerprint(e)
-            if key == "f6768df32f07a02e08b80b51":
-                e.update(name="మార్కెట్ ఓపెనింగ్",metric="Open vs Previous Close")
-            elif key == "4658761ba0431f60c69fcfa2":
-                e["lines"]=["JK Maini Global Aerospace ద్వారా జర్మనీకి చెందిన Deharde GmbHపై 100% కంట్రోల్ తీసుకుంది. డిసెంబర్ 30న డీల్ పూర్తయింది."]
-            else:
-                continue
-            deliver(e,now,state,save)
+        url="https://www.whitehouse.gov/presidential-actions/2026/12/further-strengthening-actions-taken-to-adjust-imports-of-copper-into-the-united-states/"
+        e=dict(key=url, tag="Metals",name="US • Refined Copper",metric="Import Tariff",
+            lines=["1 Jan 2027 నుంచి 15%", "1 Jan 2028 నుంచి 30%", "ఆర్డర్‌లో లిస్ట్ చేసిన importsకి మాత్రమే. కొన్ని మినహాయింపులు ఉన్నాయి."],
+            source="White House",url=url,symbol=None)
+        deliver(e,now,state,save)
         time.sleep(15)
-        for key in ("f6768df32f07a02e08b80b51","4658761ba0431f60c69fcfa2"):
+        for key in (fingerprint(e),):
             for svc,v in state.get(key,{}).items():
                 if svc != "facebook" and v.startswith("accepted:"):
                     for args in ("input:{id:$id}", "id:$id"):
@@ -114,9 +110,9 @@ def main():
             print("::warning::Buffer channel lookup failed")
             errors += 1
     try:
-        leads = redbox(now)
+        leads = monitor(now)
     except Exception as ex:
-        print("::warning::Redbox unavailable", type(ex).__name__)
+        print("::warning::Monitor unavailable", type(ex).__name__)
         leads = []
     for fn, args in jobs(now, state):
         try:
@@ -125,7 +121,7 @@ def main():
                 events = sorted(events, key=lambda e: not match(e, leads))
             for e in events:
                 if fn == filings and match(e, leads):
-                    print("Redbox company matched to NSE", e["symbol"])
+                    print("News lead company matched to NSE", e["symbol"])
                 try:
                     deliver(e, now, state, save)
                 except Exception as ex:

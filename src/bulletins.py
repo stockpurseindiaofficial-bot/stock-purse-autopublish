@@ -147,7 +147,7 @@ def market(now, mode):
         {"pre": "Pre-Market • Indicative", "open": "Market Open", "close": "Market Close"}[
             mode
         ],
-        f"Indices • {t:%H:%M} IST",
+        "మార్కెట్ ఓపెనింగ్" if mode == "open" else f"Indices • {t:%H:%M} IST",
         "vs Previous Close",
         lines,
         "NSE • Indices",
