@@ -1,9 +1,9 @@
-import base64, hashlib, html, io, json, os, re, subprocess, time
+import base64, hashlib, io, json, os, re, subprocess, time
 from pathlib import Path
 from urllib.parse import quote
 import requests
 from PIL import Image
-from src.card_renderer import _shell, _render_html_to_png
+from src.card_renderer import _render_html_to_png
 from config import settings as cfg
 from src.publishers.x_publisher import publish_via_buffer
 from src.publishers.meta_publisher import publish_to_instagram, publish_to_facebook_page
@@ -39,39 +39,8 @@ def logo(symbol):
 
 
 def draw(e, now, dest):
-    esc = html.escape
-    uri = logo(e["symbol"])
-    img = (
-        f'<img src="{uri}" style="width:170px;height:170px;padding:12px;object-fit:contain;background:white;border-radius:24px">'
-        if uri
-        else ""
-    )
-    size = 31 if sum(map(len, e["lines"])) > 295 else 38
-    items = "".join(
-        f'<div style="padding:18px 0;border-top:1px solid #366456">{esc(x)}</div>'
-        for x in e["lines"]
-    )
-    body = f"""<div style="color:#f6dc93;font-size:32px;font-weight:700">{esc(e["tag"])}</div>
- <div style="display:flex;align-items:center;gap:36px">{img}<div style="font-weight:800;font-size:54px;line-height:1.2">{esc(e["name"])}</div></div>
- <div style="font-weight:800;color:#f6dc93;font-size:54px;line-height:1.45">{esc(e["metric"])}</div>
- <div style="font-size:{size}px;line-height:1.45;overflow-wrap:anywhere">{items}</div>"""
-    doc = _shell(body, now.strftime("%d %b %Y • %H:%M IST"), e["source"], uri).replace(
-        "Source:</strong>", "Source:</strong>"
-    )
-    if uri:
-        with Image.open(io.BytesIO(base64.b64decode(uri.split(",")[1]))) as im:
-            pixels = im.convert("RGBA").resize((48, 48)).getdata()
-            color = max(
-                (rgb[:3] for rgb in pixels if rgb[3] > 200),
-                key=lambda x: max(x) - min(x),
-                default=(45, 65, 95),
-            )
-            doc = (
-                doc.replace("#104935", "rgb" + str(tuple(int(c * 0.42) for c in color)))
-                .replace("#072219", "#101623")
-                .replace("#04140e", "#060910")
-            )
-    return _render_html_to_png(doc, dest)
+    from src.mobile import card
+    return _render_html_to_png(card(e, now, logo(e["symbol"])), dest)
 
 
 def caption(e, limit=500):

@@ -45,14 +45,6 @@ body {
   padding-bottom: 22px;
 }
 .brand { display: flex; align-items: center; gap: 16px; }
-.brand-badge {
-  width: 62px; height: 62px; border-radius: 50%;
-  background: linear-gradient(135deg, #1b6b4d, #0a2d20);
-  border: 3px solid #e6c36a;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 900; font-size: 24px; color: #f6dc93;
-  letter-spacing: -1px;
-}
 .brand-name { font-size: 32px; font-weight: 800; color: #f6dc93; letter-spacing: 0.4px; }
 .brand-sub { font-size: 17px; color: #a7c9bc; margin-top: 2px; }
 .date-pill {
@@ -154,7 +146,7 @@ def _shell(body_html: str, date_label: str, source_label: str, bg_logo_uri: str 
   {wm}
   <div class="layer topbar">
     <div class="brand">
-      <div class="brand-badge">SP</div>
+      <img width="90" height="90" src="{(Path(__file__).resolve().parents[1]/'assets'/'brand.png').as_uri()}">
       <div>
         <div class="brand-name">Stock Purse</div>
         <div class="brand-sub">Market News • IPOs • Stock Analysis</div>

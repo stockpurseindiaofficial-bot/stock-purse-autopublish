@@ -1,0 +1,79 @@
+from pathlib import Path
+import re
+from html import escape as esc
+
+
+def asset(name):
+    return (Path(__file__).resolve().parents[1] / "assets" / name).as_uri()
+
+
+def card(e, now, logo):
+    name, metric, tag, lines = e["name"], e["metric"], e["tag"], e["lines"]
+    copper = e.get("art") == "copper" and e.get("key") == "us-copper-2026-12-30"
+    if logo:
+        name = re.sub(r"(?i)\s+(?:limited|ltd\.?)$", "", name)
+    if "News Update" in tag:
+        metric = {
+            "New Order": "కొత్త ఆర్డర్",
+            "Investor Filing": "Investor అప్‌డేట్",
+            "Stake Update": "వాటాపై అప్‌డేట్",
+            "Pharma Update": "ఫార్మా అప్‌డేట్",
+            "M&A Update": "Mergers & Acquisitions",
+        }.get(metric, metric)
+    hero = asset("copper.jpg" if copper else "market.jpg")
+    head = esc(name)
+    accent = "#ffbc82" if copper else "#ffe299"
+    label = tag
+    info = ""
+    if copper:
+        head = "రిఫైన్డ్ కాపర్‌పై<br>అమెరికా టారిఫ్"
+        info = '<div class="pair"><div>జనవరి 2027<b>15%</b></div><div>జనవరి 2028<b>30%</b></div></div>'
+    elif tag in ("Market Open", "Market Close", "Pre-Market • Indicative"):
+        head = {
+            "Market Open": "మార్కెట్ ఓపెనింగ్",
+            "Market Close": "మార్కెట్ క్లోజింగ్",
+            "Pre-Market • Indicative": "ప్రీ మార్కెట్",
+        }[tag]
+        label = "INDIA  /  " + tag
+        for row in lines[:2]:
+            m = re.fullmatch(r"(.+?)\s+([\d,.]+)\s+\(([+-][\d.]+%)\)", row)
+            if not m:
+                raise ValueError("Unknown index format")
+            i, v, d = m.groups()
+            color = "#ff9386" if d.startswith("-") else "#76efba"
+            info += f'<div class="row"><span>{esc(i)}</span><b>{v}</b><strong style="color:{color}">{d}</strong></div>'
+    else:
+        if logo:
+            head = f'<div class="company"><img src="{logo}"><span>{head}</span></div>'
+        info = f'<div class="metric">{esc(metric)}</div>'
+        if "News Update" in tag and lines:
+            # Never extract figures from a long disclosure without their context.
+            detail = lines[0] if len(lines[0]) <= 70 else "పూర్తి వివరాలు కింద లింక్‌లో"
+            info += f'<div class="note">{esc(detail)}</div>'
+        else:
+            for row in lines[:2]:
+                if len(row) <= 55:
+                    info += f'<div class="note">{esc(row)}</div>'
+    return f'''<!doctype html><meta charset="utf-8"><style>
+    *{{box-sizing:border-box}} body{{margin:0;width:1080px;height:1350px;background:#051719;color:white;font:700 48px Arial,"Noto Sans Telugu","Kohinoor Telugu",sans-serif}}
+    .art{{width:100%;height:800px;object-fit:cover;object-position:center 52%;position:absolute}}
+    .shade{{position:absolute;inset:0;background:linear-gradient(#001115db,transparent 23%,transparent 35%,#051719 59%)}}
+    header,footer{{position:absolute;left:54px;right:54px;display:flex;align-items:center;gap:20px}}
+    header{{top:38px;text-shadow:0 2px 9px #000}}header img{{width:126px;height:126px}}time{{margin-left:auto;font-size:37px}}
+    main{{position:absolute;left:60px;right:60px;bottom:153px;background:linear-gradient(transparent,#051719d9 23%,#051719);padding-top:30px}}
+    .tag{{font-size:38px;color:{accent};letter-spacing:2px;border-left:10px solid {accent};padding-left:20px;text-transform:uppercase}}
+    h1{{font-size:99px;line-height:1.26;margin:32px 0 23px;letter-spacing:-2px;overflow-wrap:anywhere}}
+    .pair,.row,.company{{display:flex;align-items:center;justify-content:space-between;gap:24px}}
+    .pair div{{width:50%;border-top:3px solid #829591;padding-top:25px;font-size:53px}}
+    .pair b{{display:block;color:{accent};font-size:139px;letter-spacing:-5px}}
+    .row{{border-top:2px solid #496061;padding:32px 0;font-size:49px}}.row b{{margin-left:auto;font-size:74px}}strong{{font-size:56px}}
+    .company{{justify-content:flex-start}}.company img{{width:182px;height:182px;background:white;padding:12px;object-fit:contain;border-radius:24px}}
+    .metric{{font-size:78px;color:{accent};line-height:1.3}}.note{{font-size:53px;line-height:1.36;margin-top:16px}}
+    footer{{border-top:2px solid #54706b;padding-top:27px;bottom:43px;font-size:36px;color:#d5e5df;justify-content:space-between}}
+    </style><img class="art" src="{hero}"><div class="shade"></div>
+    <header><img src="{asset("brand.png")}">Stock Purse<time>{now:%d %b %Y}</time></header>
+    <main><div class="tag">{esc(label)}</div><h1>{head}</h1>{info}</main>
+    <footer>Source • {esc(e["source"])}<span>@stockpurseindia</span></footer>
+    <script>const m=document.querySelector('main'),h=document.querySelector('h1');
+    for(let n=98;(m.offsetHeight>700||m.scrollWidth>m.clientWidth)&&n>=55;n-=2)h.style.fontSize=n+'px';
+    if(m.offsetHeight>820||m.scrollWidth>m.clientWidth)document.body.style.height='1400px';</script>'''
