@@ -25,7 +25,8 @@ FORBIDDEN_AI_PHRASES = [
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 META_ACCESS_TOKEN = os.getenv("META_ACCESS_TOKEN", "")
 IG_BUSINESS_ACCOUNT_ID = os.getenv("IG_BUSINESS_ACCOUNT_ID", "")
-FB_PAGE_ID = os.getenv("FB_PAGE_ID", "")
+FB_PAGE_ID = "1489142650957075"
+FB_PAGE_TOKEN = os.getenv("FB_PAGE_TOKEN", "")
 THREADS_ACCESS_TOKEN = os.getenv("THREADS_ACCESS_TOKEN", "")
 THREADS_USER_ID = os.getenv("THREADS_USER_ID", "")
 # Buffer Free GraphQL API (100% FREE forever — auto-publishes to X @stockpurseindia without paying X API credits!)

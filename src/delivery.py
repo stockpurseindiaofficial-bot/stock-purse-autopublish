@@ -154,7 +154,7 @@ def channels():
         result["instagram"] = publish_to_instagram
     if cfg.THREADS_ACCESS_TOKEN and cfg.THREADS_USER_ID:
         result["threads"] = publish_to_threads
-    if cfg.META_ACCESS_TOKEN and cfg.FB_PAGE_ID:
+    if cfg.FB_PAGE_TOKEN:
         result["facebook"] = publish_to_facebook_page
     return result
 
@@ -166,14 +166,13 @@ def fingerprint(e):
 def deliver(e, now, state, save):
     key = fingerprint(e)
     destinations = channels()
-    if cfg.BUFFER_API_KEY and "facebook" not in destinations:
-        from src.publishers.x_publisher import _resolve_channel_id
-
-        fb = _resolve_channel_id(("facebook",))
-        if fb:
-            destinations["facebook"] = lambda url, cap: publish_via_buffer(
-                "facebook", cap, url, fb
-            )
+    if "facebook" in destinations:
+        from src.publishers.meta_publisher import verify_page
+        try:
+            verify_page()
+        except Exception:
+            destinations.pop("facebook")
+            print("::warning::Facebook Page authentication failed")
     pending = [s for s in destinations if s not in state.get(key, {})]
     if not pending and not cfg.DRY_RUN:
         if not destinations:
