@@ -6,3 +6,5 @@ logos_cache/
 *.png
 !assets/*.png
 .DS_Store
+
+!published/*.png

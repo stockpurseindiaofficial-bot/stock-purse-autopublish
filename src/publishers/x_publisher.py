@@ -1,5 +1,5 @@
 from pathlib import Path
-import requests
+import requests, re
 from config.settings import BUFFER_API_KEY, BUFFER_X_CHANNEL_ID
 
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
@@ -25,7 +25,7 @@ def _get_buffer_channels() -> list[dict]:
         return _CHANNELS_CACHE
     org_res = _buffer_graphql("query { account { organizations { id } } }")
     orgs = org_res.get("data", {}).get("account", {}).get("organizations", [])
-    if not orgs:
+    if len(orgs)!=1:
         return []
     org_id = orgs[0]["id"]
     ch_res = _buffer_graphql(
@@ -48,7 +48,7 @@ def _resolve_channel_id(service_aliases: tuple[str, ...], override_id: str = "")
     if override_id:
         return override_id
     for ch in _get_buffer_channels():
-        if str(ch.get("service", "")).lower() in service_aliases:
+        if str(ch.get("service", "")).lower() in service_aliases and re.sub("[^a-z0-9]", "", ch["name"].lower()) in {"stockpurseindia", "stockpurse"}:
             return ch["id"]
     return ""
 
@@ -80,6 +80,8 @@ def publish_via_buffer(
 
     char_limit = {"x": 280, "twitter": 280, "threads": 500, "instagram": 2200}.get(svc, 280)
 
+    if not public_image_url or len(caption)>char_limit:
+        raise ValueError("Card or caption invalid")
     mutation = """
     mutation CreatePost($input: CreatePostInput!) {
       createPost(input: $input) {
@@ -93,7 +95,7 @@ def publish_via_buffer(
     }
     """
     post_input: dict = {
-        "text": caption[:char_limit],
+        "text": caption,
         "channelId": channel_id,
         "schedulingType": "automatic",
         "mode": "shareNow",
@@ -105,12 +107,6 @@ def publish_via_buffer(
 
     res = _buffer_graphql(mutation, {"input": post_input})
     create_result = res.get("data", {}).get("createPost", {})
-
-    # Graceful fallback to text-only for X/Threads if Buffer rejects URL asset
-    if svc != "instagram" and public_image_url and ("errors" in res or "message" in create_result):
-        post_input.pop("assets", None)
-        res = _buffer_graphql(mutation, {"input": post_input})
-        create_result = res.get("data", {}).get("createPost", {})
 
     if "post" in create_result:
         return {"id": create_result["post"]["id"], "status": create_result["post"].get("status", "sent"), "via": "buffer_free_api"}

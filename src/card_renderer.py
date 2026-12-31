@@ -118,12 +118,14 @@ def _render_html_to_png(html_str: str, output_path: Path, width: int = 1080, hei
         try:
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=__import__("os").getenv("CHROME_BIN") or None)
                 page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
                 page.goto(tmp_html.as_uri(), wait_until="networkidle")
+                if page.evaluate("document.body.scrollHeight > 1350 || Array.from(document.images).some(i => !i.naturalWidth)"): raise ValueError("Card overflow or image missing")
                 page.screenshot(path=str(output_path), full_page=False)
                 browser.close()
             return output_path
+        except ValueError: raise
         except Exception:
             chrome_bin = shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("chromium-browser")
             if not chrome_bin:

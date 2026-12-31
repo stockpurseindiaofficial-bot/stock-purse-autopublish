@@ -3,7 +3,7 @@ from pathlib import Path
 from src.collectors.nse_client import ExchangeClient
 from config.settings import MIN_BULK_DEAL_CR, MIN_PROMOTER_BUY_CR
 
-MARQUEE_FILE = Path(__file__).resolve().parent.parent / "config" / "marquee_investors.json"
+MARQUEE_FILE = Path(__file__).resolve().parent.parent.parent / "config" / "marquee_investors.json"
 
 def _load_watchlist() -> list[str]:
     cfg = json.loads(MARQUEE_FILE.read_text(encoding="utf-8"))
