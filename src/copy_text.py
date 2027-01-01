@@ -83,6 +83,8 @@ def filing_brief(text, metric):
 
 
 def headlines(e):
+    if e.get("summary"):
+        return (*e["summary"], e["lines"][1:])
     tag, metric = english(e["tag"]), english(e["metric"])
     name = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", e["name"]).strip()
     lines = [english(s) for s in e["lines"]]

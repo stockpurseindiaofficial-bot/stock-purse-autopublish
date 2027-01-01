@@ -13,11 +13,13 @@ from src.bulletins import (
     deals,
 )
 from src.consensus import monthly
+from src.reviewed import reviewed
 from src.leads import monitor, match
 from src.delivery import deliver, persist, cfg, channels, reconcile_buffer
 
 
 def jobs(n, state):
+    yield reviewed, (n,)
     yield filings, (n,)
     for source in feeds:
         yield rss, (n, source)

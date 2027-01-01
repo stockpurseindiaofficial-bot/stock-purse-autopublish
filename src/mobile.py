@@ -20,7 +20,7 @@ def card(e, now, logo):
         art = "copper"
     elif " Deal" in tag:
         art = "bank-loan-handover"
-    elif "IPO" in tag or e["source"].startswith("BSE"):
+    elif e.get("growth") or "IPO" in tag or e["source"].startswith("BSE"):
         art = "stock-exchange"
     elif "News Update" in tag:
         art = "boardroom-real"
@@ -66,7 +66,10 @@ def card(e, now, logo):
         if logo:
             head = f'<div class="company"><img src="{logo}"><span>{head}</span></div>'
         info = f'<div class="metric">{esc(metric)}</div>'
-        if "News Update" in tag and lines:
+        if e.get("growth"):
+            info += f'<div class="note up">↗ {esc(e["growth"])}</div>'
+            info += "".join(f'<div class="note">{esc(row)}</div>' for row in lines)
+        elif "News Update" in tag and lines:
             brief = filing_brief(lines[0], metric)
             if brief:
                 metric, detail, _ = brief
@@ -94,7 +97,7 @@ def card(e, now, logo):
     header{{top:38px;text-shadow:0 2px 9px #000}}header img{{width:126px;height:126px}}time{{margin-left:auto;font-size:37px}}
     main{{position:absolute;left:60px;right:60px;bottom:153px;background:linear-gradient(transparent,#051719d9 23%,#051719);padding-top:30px}}
     .tag{{font-size:38px;color:{accent};letter-spacing:2px;border-left:10px solid {accent};padding-left:20px;text-transform:uppercase}}
-    h1{{font-size:99px;line-height:1.26;margin:32px 0 23px;letter-spacing:-2px;overflow-wrap:anywhere}}
+    h1{{font-size:99px;line-height:1.26;margin:32px 0 23px;letter-spacing:-2px;overflow-wrap:normal}}
     .pair,.row,.company{{display:flex;align-items:center;justify-content:space-between;gap:24px}}
     .pair div{{width:50%;border-top:3px solid #829591;padding-top:25px;font-size:53px}}
     .pair b{{display:block;color:{accent};font-size:139px;letter-spacing:-5px}}

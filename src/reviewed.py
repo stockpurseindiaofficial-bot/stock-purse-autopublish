@@ -1,0 +1,28 @@
+"""Time-limited, editor-verified releases keyed by the original filing URL."""
+
+from src.bulletins import event
+
+
+def reviewed(now):
+    if (
+        now.strftime("%Y%m%d%H%M") < "202701011015"
+        or now.strftime("%Y%m%d%H%M") >= "202701011130"
+    ):
+        return
+    url = "https://nsearchives.nseindia.in/corporate/HMILNSE_01012027095127_SALESPRDEC26.pdf"
+    item = event(
+        url,
+        "Auto sales • CY 2026",
+        "Hyundai Motor India",
+        "8,24,407 units",
+        ["First time above 8 lakh", "Domestic 6,32,457  •  Exports 1,91,950"],
+        "NSE • Hyundai India",
+        url,
+        "HYUNDAI",
+    )
+    item["summary"] = (
+        "Hyundai India వార్షిక సేల్స్ తొలిసారి 8 లక్షలు దాటాయి.",
+        "Hyundai India • CY 2026 sales hit a record 8,24,407 units (+8.7% YoY).",
+    )
+    item["growth"] = "+8.7% YoY"
+    yield item
