@@ -44,13 +44,21 @@ def card(e, now, logo):
             "Pre-Market • Indicative": "ప్రీ మార్కెట్",
         }[tag]
         label = "INDIA  /  " + tag
-        for row in lines[:2]:
-            m = re.fullmatch(r"(.+?)\s+([\d,.]+)\s+\(([+-][\d.]+%)\)", row)
-            if not m:
-                raise ValueError("Unknown index format")
-            i, v, d = m.groups()
-            color = "#ff9386" if d.startswith("-") else "#76efba"
-            info += f'<div class="row"><span>{esc(i)}</span><b>{v}</b><strong style="color:{color}">{d}</strong></div>'
+        for index, value, delta, points, pct in e["moves"][:2]:
+            direction = "up" if delta > 0 else "down" if delta < 0 else "flat"
+            path = {
+                "up": "M8 72L36 44L53 61L87 21M55 21H87V53",
+                "down": "M8 24L36 52L53 35L87 75M55 75H87V43",
+                "flat": "M10 48H86M64 26L86 48L64 70",
+            }[direction]
+            info += f"""<div class="row {direction}">
+              <svg viewBox="0 0 96 96" role="img" aria-label="{direction}">
+                <path d="{path}" stroke="currentColor" stroke-width="11" fill="none"
+                  stroke-linejoin="round" stroke-linecap="round"/>
+              </svg>
+              <div class="level">{esc(index)}<b>{esc(value)}</b></div>
+              <div class="move">{esc(points)} <small>pts</small><strong>{esc(pct)}</strong></div>
+            </div>"""
     else:
         if logo:
             head = f'<div class="company"><img src="{logo}"><span>{head}</span></div>'
@@ -87,7 +95,12 @@ def card(e, now, logo):
     .pair,.row,.company{{display:flex;align-items:center;justify-content:space-between;gap:24px}}
     .pair div{{width:50%;border-top:3px solid #829591;padding-top:25px;font-size:53px}}
     .pair b{{display:block;color:{accent};font-size:139px;letter-spacing:-5px}}
-    .row{{border-top:2px solid #496061;padding:32px 0;font-size:49px}}.row b{{margin-left:auto;font-size:74px}}strong{{font-size:56px}}
+    .up{{color:#50f5ae;--wash:#103c33}}.down{{color:#ff696d;--wash:#401f29}}.flat{{color:#d1dce4;--wash:#24363a}}
+    .row{{border-top:2px solid #496061;padding:21px 0;gap:28px;white-space:nowrap;font-variant-numeric:tabular-nums}}
+    .row svg{{width:138px;height:138px;flex:none;padding:19px;background:var(--wash);border-radius:34px}}
+    .level{{color:#cbdcda;font-size:44px}}.level b{{display:block;color:white;font-size:76px;letter-spacing:-2px}}
+    .move{{margin-left:auto;text-align:right;font-size:63px;letter-spacing:-1px}}.move small{{font-size:41px}}
+    .move strong{{display:block;font-size:52px;margin-top:4px}}
     .company{{justify-content:flex-start}}.company img{{width:182px;height:182px;background:white;padding:12px;object-fit:contain;border-radius:24px}}
     .metric{{font-size:78px;color:{accent};line-height:1.3}}.note{{font-size:53px;line-height:1.36;margin-top:16px}}
     footer{{border-top:2px solid #54706b;padding-top:27px;bottom:43px;font-size:36px;color:#d5e5df;justify-content:space-between}}

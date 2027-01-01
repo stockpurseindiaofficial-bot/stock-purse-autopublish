@@ -134,15 +134,22 @@ def market(now, mode):
     if t.hour * 60 + t.minute < {"pre": 540, "open": 555, "close": 930}[mode]:
         return
     rows = {r["index"]: r for r in d["data"]}
-    lines = []
+    lines, moves = [], []
     for k in ["NIFTY 50", "NIFTY BANK", "NIFTY MIDCAP 100", "INDIA VIX"]:
         r = rows[k]
         v = number(r["open" if mode == "open" else "last"])
         prev = number(r["previousClose"])
         if min(v, prev) <= 0:
             return
-        lines.append(f"{k}   {v:,.2f}   ({100 * (v / prev - 1):+.2f}%)")
-    yield event(
+        delta = round(v - prev, 2) or 0.0
+        pct = 100 * delta / prev
+        change = f"{delta:+,.2f}" if delta else "0.00"
+        percent = f"{pct:+.2f}%" if delta else "0.00%"
+        if delta and abs(pct) < 0.005:
+            percent = f"{pct:+.4f}%"
+        moves.append((k, f"{v:,.2f}", delta, change, percent))
+        lines.append(f"{k}  {v:,.2f}  {change} pts ({percent})")
+    bulletin = event(
         mode + str(now.date()),
         {"pre": "Pre-Market • Indicative", "open": "Market Open", "close": "Market Close"}[
             mode
@@ -153,6 +160,8 @@ def market(now, mode):
         "NSE • Indices",
         NSE + "allIndices",
     )
+    bulletin["moves"] = moves
+    yield bulletin
 
 
 def latest(s, now):
