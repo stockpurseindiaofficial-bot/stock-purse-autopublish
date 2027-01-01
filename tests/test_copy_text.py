@@ -54,3 +54,39 @@ class CopyTests(TestCase):
                     self.assertIn("Source • NSE", source)
                     self.assertTrue(source.endswith(e["url"]))
                     self.assertLessEqual(len(text), limit)
+
+    def test_vote_is_not_completion(self):
+        e = dict(
+            tag="NSE • News Update",
+            name="Example Limited",
+            metric="M&A Update",
+            lines=[
+                "Example confirms that shareholders of ABC Ltd approved the Merger Agreement at the AGM. Closing is conditional."
+            ],
+            source="NSE",
+            url="https://www.nseindia.com/",
+        )
+        html = card(e, datetime.now(), "")
+        self.assertIn("ABC Ltd shareholders voted in favour", html)
+        self.assertNotIn("completed", html)
+        self.assertIn("ABC Ltd షేర్‌హోల్డర్లు", caption(e, 280))
+        e["lines"] = [
+            "ABC has not completed the acquisition of 100% control of XYZ, as previously announced."
+        ]
+        self.assertNotIn("Acquisition completed", card(e, datetime.now(), ""))
+
+    def test_ipo_time_and_deal(self):
+        e = dict(
+            tag="IPO Update",
+            name="Example",
+            metric="3× Subscription",
+            lines=["Shares Bid 300", "Shares Offered 100", "12:30 IST NSE Update"],
+            source="NSE",
+            url="https://www.nseindia.com/",
+        )
+        self.assertIn("Checked 12:30 IST", card(e, datetime.now(), ""))
+        self.assertIn("12:30 IST", caption(e, 280))
+        e.update(
+            tag="Bulk Deal • 31 Dec", metric="Sell • ₹12 Cr", lines=["Example Fund"]
+        )
+        self.assertIn("Sold <b>₹12 Cr", card(e, datetime.now(), ""))

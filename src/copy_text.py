@@ -44,6 +44,44 @@ def english(text):
     return text
 
 
+def filing_line(text):
+    # Keep whole statements. Never chop a qualification off a sentence.
+    return re.split(
+        r"(?<=[!?])\s+|(?<!Ltd)(?<!Inc)(?<!Co)(?<!Mr)(?<!Dr)\.\s+(?=[A-Z])",
+        text,
+        maxsplit=1,
+    )[0].strip()
+
+
+def filing_brief(text, metric):
+    if metric not in ("Stake Update", "M&A Update", "Investor Filing") or re.search(
+        r"\b(not|never|denied|if|withdrawn|cancelled|reversed|incorrect|failed|terminated)\b|yet to",
+        text,
+        re.I,
+    ):
+        return
+    vote = re.search(
+        r"shareholders of ([A-Z][\w &.-]{1,42}) approved the [Mm]erger [Aa]greement\b",
+        text,
+    )
+    if vote:
+        target = vote[1]
+        return (
+            "Merger agreement",
+            f"{target} shareholders voted in favour",
+            f"{target} షేర్‌హోల్డర్లు మెర్జర్ డీల్‌కి ఓకే చెప్పారు.",
+        )
+    deal = re.search(
+        r"completed the acquisition of 100% control of ([A-Z][^,;]{2,45}),", text
+    )
+    if deal:
+        return (
+            "Acquisition completed",
+            f"100% control of {deal[1]}",
+            f"{deal[1]}పై గ్రూప్ 100% కంట్రోల్ తీసుకుంది.",
+        )
+
+
 def headlines(e):
     tag, metric = english(e["tag"]), english(e["metric"])
     name = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", e["name"]).strip()
@@ -62,9 +100,12 @@ def headlines(e):
         return (
             te + " • " + ". ".join(map(points, moves)) + ".",
             en + " vs previous close\n" + "\n".join(lines[:2]),
-            lines[2:],
+            [],
         )
     if "IPO" in tag:
+        if tag == "IPO Update" and lines and lines[-1].endswith(" IST NSE Update"):
+            stamp = lines.pop().removesuffix(" NSE Update")
+            lines.insert(0, "Checked at " + stamp)
         te = {
             "Opens tomorrow": "రేపు ఓపెన్ అవుతుంది",
             "Opens today": "ఇవాళ ఓపెన్ అవుతోంది",
@@ -79,8 +120,8 @@ def headlines(e):
         verb = "కొంది" if side == "Buy" else "అమ్మింది"
         return (
             f"{lines[0]} {amount} విలువైన {name} షేర్లు {verb}.",
-            f"{tag} • {name} • {metric}",
-            lines,
+            f"{tag} • {lines[0]} {'bought' if side == 'Buy' else 'sold'} {amount} of {name}",
+            lines[1:],
         )
     if metric == "Net Flows":
         return (
@@ -92,20 +133,11 @@ def headlines(e):
         return f"{name} • {TOPICS[metric]}", f"{tag} • {name} • {metric}", lines
     if "News Update" in tag:
         text = lines[0] if lines else ""
-        deal = re.search(
-            r"completed the acquisition of 100% control of ([A-Z][^,;]{2,45}),", text
-        )
-        if (
-            metric == "M&A Update"
-            and deal
-            and not re.search(r"not |yet to |never ", text, re.I)
-        ):
-            target = deal[1]
-            return (
-                f"{name} గ్రూప్ {target}పై 100% కంట్రోల్ తీసుకుంది.",
-                f"{name} group acquired 100% control of {target}.",
-                [],
-            )
+        brief = filing_brief(text, metric)
+        if brief:
+            title, detail, telugu = brief
+            return f"{name} • {telugu}", f"{name} • {title} — {detail}", []
+        lines = [filing_line(text)]
         for pattern, te, en in [
             (r"\bdemerger\b", "డీమెర్జర్", "demerger"),
             (r"\bmerger\b", "విలీనం", "merger"),
@@ -142,11 +174,20 @@ def caption(e, limit=500):
 
     body = te + "\n\n" + en
     if not fits(body) and e.get("moves"):
-        body = MARKETS[e["tag"]][0] + " • గత క్లోజ్‌తో పోలిక\n\n" + en
+        body = (
+            te + "\n\n" + MARKETS[e["tag"]][1] + " vs previous close\n" + e["lines"][0]
+        )
     if not fits(body):
         short = e.get("symbol") or e["name"]
         metric = english(e["metric"])
-        body = f"{short} • {TOPICS.get(metric, 'తాజా అప్‌డేట్')}\n\n{short} • {metric}"
+        name = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", e["name"]).strip()
+        compact = te.replace(name, short) + "\n\n" + en.replace(name, short)
+        if " Deal" in e["tag"]:
+            compact = te.replace(name, short) + f"\n\n{e['tag']} • {short} • {metric}"
+        if fits(compact):
+            body = compact
+        else:
+            body = f"{short} • {TOPICS.get(metric, 'తాజా అప్‌డేట్')}\n\n{short} • {metric}"
     if (
         not fits(body)
         or not TEL.search(body.split("\n\n")[0])

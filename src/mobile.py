@@ -1,4 +1,4 @@
-from src.copy_text import english
+from src.copy_text import english, filing_brief, filing_line
 from pathlib import Path
 import re
 from html import escape as esc
@@ -18,7 +18,7 @@ def card(e, now, logo):
     art = "market"
     if copper:
         art = "copper"
-    elif e["metric"] in {"M&A Update", "New Order"} or " Deal" in tag:
+    elif " Deal" in tag:
         art = "bank-loan-handover"
     elif "IPO" in tag or e["source"].startswith("BSE"):
         art = "stock-exchange"
@@ -29,6 +29,8 @@ def card(e, now, logo):
     accent = "#ffbc82" if copper else "#ffe299"
     label = tag
     info = ""
+    if tag == "IPO Update" and lines and lines[-1].endswith(" IST NSE Update"):
+        label += " • Checked " + lines.pop().removesuffix(" NSE Update")
     if copper:
         head = "US Tariff on<br>Refined Copper"
         info = '<div class="pair"><div>January 2027<b>15%</b></div><div>January 2028<b>30%</b></div></div>'
@@ -43,6 +45,8 @@ def card(e, now, logo):
             if tag != "Pre-Market • Indicative"
             else "INDIA  /  INDICATIVE"
         )
+        if name.startswith("Indices • "):
+            label += " • " + name.split(" • ")[1]
         for index, value, delta, points, pct in e["moves"][:2]:
             direction = "up" if delta > 0 else "down" if delta < 0 else "flat"
             path = {
@@ -63,23 +67,21 @@ def card(e, now, logo):
             head = f'<div class="company"><img src="{logo}"><span>{head}</span></div>'
         info = f'<div class="metric">{esc(metric)}</div>'
         if "News Update" in tag and lines:
-            # Never extract figures from a long disclosure without their context.
-            detail = (
-                lines[0] if len(lines[0]) <= 70 else "Full disclosure in caption link"
-            )
-            deal = re.search(
-                r"completed the acquisition of (100% control of [A-Z][^,;]{2,45}),",
-                lines[0],
-            )
-            if (
-                deal
-                and e["metric"] == "M&A Update"
-                and not re.search(r"not |yet to |never ", lines[0], re.I)
-            ):
-                metric = "Acquisition completed"
-                info = f'<div class="metric">{metric}</div>'
-                detail = deal[1]
+            brief = filing_brief(lines[0], metric)
+            if brief:
+                metric, detail, _ = brief
+                info = f'<div class="metric">{esc(metric)}</div>'
+            else:
+                detail = filing_line(lines[0])
+                if len(detail) > 145:
+                    detail = "Read the linked filing for details"
             info += f'<div class="note">{esc(detail)}</div>'
+        elif " Deal" in tag and lines:
+            side, amount = metric.split(" • ")
+            action = {"Buy": "Bought", "Sell": "Sold"}[side]
+            info = f'<div class="note">{esc(lines[0])}</div><div class="trade">{action} <b>{esc(amount)}</b></div>'
+            if len(lines) > 1:
+                info += f'<div class="note">{esc(lines[1])}</div>'
         else:
             for row in lines[:2]:
                 if len(row) <= 55:
@@ -103,6 +105,8 @@ def card(e, now, logo):
     .move{{margin-left:auto;text-align:right;font-size:63px;letter-spacing:-1px}}.move small{{font-size:41px}}
     .move strong{{display:block;font-size:52px;margin-top:4px}}
     .company{{justify-content:flex-start}}.company img{{width:182px;height:182px;background:white;padding:12px;object-fit:contain;border-radius:24px}}
+    .trade{{display:flex;justify-content:space-between;align-items:center;font-size:60px;border-block:2px solid #54706b;margin-top:20px;padding:12px 0}}
+    .trade b{{font-size:92px;color:{accent};letter-spacing:-3px}}
     .metric{{font-size:78px;color:{accent};line-height:1.3}}.note{{font-size:53px;line-height:1.36;margin-top:16px}}
     footer{{border-top:2px solid #54706b;padding-top:27px;bottom:43px;font-size:36px;color:#d5e5df;justify-content:space-between}}
     </style><img class="art" src="{hero}"><div class="shade"></div>

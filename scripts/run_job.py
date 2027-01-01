@@ -44,6 +44,33 @@ def jobs(n, state):
             yield market, (n, mode)
 
 
+def delivery_summary(state):
+    rows = [
+        r
+        for k, r in state.items()
+        if isinstance(r, dict)
+        and len(k) == 24
+        and all(c in "0123456789abcdef" for c in k)
+    ]
+    if not rows:
+        return
+    report = [
+        "### Stock Purse delivery history (includes tests)",
+        "Channel | Sent | Accepted | Pending or review | Missing",
+        "---|---:|---:|---:|---:",
+    ]
+    for ch in ("instagram", "threads", "x", "facebook"):
+        statuses = [str(r.get(ch, "")).partition(":")[0] for r in rows]
+        sent, accepted, missing = (statuses.count(i) for i in ("sent", "accepted", ""))
+        report.append(
+            f"{ch} | {sent} | {accepted} | {len(rows) - sent - accepted - missing} | {missing}"
+        )
+    print("\n".join(report))
+    if path := os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(path, "a") as target:
+            print("\n".join(report), file=target)
+
+
 def main():
     now = datetime.now(IST)
     path = Path("state/dispatch.json")
@@ -65,6 +92,7 @@ def main():
         print("Facebook routing via Make configured")
     elif cfg.FB_PAGE_TOKEN:
         from src.publishers.meta_publisher import verify_page
+
         try:
             verify_page()
             print("Verified Facebook Page: Stock Purse")
@@ -110,6 +138,7 @@ def main():
             errors += 1
             print("::warning::Source unavailable", fn.__name__, type(ex).__name__)
     save()
+    delivery_summary(state)
     if errors or not channels():
         sys.exit(1)
 
