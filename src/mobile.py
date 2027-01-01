@@ -1,3 +1,4 @@
+from src.copy_text import english
 from pathlib import Path
 import re
 from html import escape as esc
@@ -9,17 +10,11 @@ def asset(name):
 
 def card(e, now, logo):
     name, metric, tag, lines = e["name"], e["metric"], e["tag"], e["lines"]
+    name, metric, tag = map(english, (name, metric, tag))
+    lines = [english(line) for line in lines]
     copper = e.get("art") == "copper" and e.get("key") == "us-copper-2026-12-30"
     if logo:
         name = re.sub(r"(?i)\s+(?:limited|ltd\.?)$", "", name)
-    if "News Update" in tag:
-        metric = {
-            "New Order": "కొత్త ఆర్డర్",
-            "Investor Filing": "Investor అప్‌డేట్",
-            "Stake Update": "వాటాపై అప్‌డేట్",
-            "Pharma Update": "ఫార్మా అప్‌డేట్",
-            "M&A Update": "Mergers & Acquisitions",
-        }.get(metric, metric)
     art = "market"
     if copper:
         art = "copper"
@@ -35,15 +30,19 @@ def card(e, now, logo):
     label = tag
     info = ""
     if copper:
-        head = "రిఫైన్డ్ కాపర్‌పై<br>అమెరికా టారిఫ్"
-        info = '<div class="pair"><div>జనవరి 2027<b>15%</b></div><div>జనవరి 2028<b>30%</b></div></div>'
+        head = "US Tariff on<br>Refined Copper"
+        info = '<div class="pair"><div>January 2027<b>15%</b></div><div>January 2028<b>30%</b></div></div>'
     elif tag in ("Market Open", "Market Close", "Pre-Market • Indicative"):
         head = {
-            "Market Open": "మార్కెట్ ఓపెనింగ్",
-            "Market Close": "మార్కెట్ క్లోజింగ్",
-            "Pre-Market • Indicative": "ప్రీ మార్కెట్",
+            "Market Open": "Market Open",
+            "Market Close": "Market Close",
+            "Pre-Market • Indicative": "Pre-Market",
         }[tag]
-        label = "INDIA  /  " + tag
+        label = (
+            "INDIA  /  VS PREVIOUS CLOSE"
+            if tag != "Pre-Market • Indicative"
+            else "INDIA  /  INDICATIVE"
+        )
         for index, value, delta, points, pct in e["moves"][:2]:
             direction = "up" if delta > 0 else "down" if delta < 0 else "flat"
             path = {
@@ -65,7 +64,9 @@ def card(e, now, logo):
         info = f'<div class="metric">{esc(metric)}</div>'
         if "News Update" in tag and lines:
             # Never extract figures from a long disclosure without their context.
-            detail = lines[0] if len(lines[0]) <= 70 else "పూర్తి వివరాలు కింద లింక్‌లో"
+            detail = (
+                lines[0] if len(lines[0]) <= 70 else "Full disclosure in caption link"
+            )
             deal = re.search(
                 r"completed the acquisition of (100% control of [A-Z][^,;]{2,45}),",
                 lines[0],
@@ -75,16 +76,16 @@ def card(e, now, logo):
                 and e["metric"] == "M&A Update"
                 and not re.search(r"not |yet to |never ", lines[0], re.I)
             ):
-                metric = "డీల్ పూర్తయింది"
+                metric = "Acquisition completed"
                 info = f'<div class="metric">{metric}</div>'
-                detail = deal[1].split(" control of ")[1] + "పై 100% కంట్రోల్"
+                detail = deal[1]
             info += f'<div class="note">{esc(detail)}</div>'
         else:
             for row in lines[:2]:
                 if len(row) <= 55:
                     info += f'<div class="note">{esc(row)}</div>'
     return f'''<!doctype html><meta charset="utf-8"><style>
-    *{{box-sizing:border-box}} body{{margin:0;width:1080px;height:1350px;background:#051719;color:white;font:700 48px Arial,"Noto Sans Telugu","Kohinoor Telugu",sans-serif}}
+    *{{box-sizing:border-box}} body{{margin:0;width:1080px;height:1350px;background:#051719;color:white;font:700 48px Arial,sans-serif}}
     .art{{width:100%;height:800px;object-fit:cover;object-position:center 52%;position:absolute}}
     .shade{{position:absolute;inset:0;background:linear-gradient(#001115db,transparent 23%,transparent 35%,#051719 59%)}}
     header,footer{{position:absolute;left:54px;right:54px;display:flex;align-items:center;gap:20px}}
