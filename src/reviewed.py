@@ -6,7 +6,7 @@ from src.bulletins import event
 def reviewed(now):
     if (
         now.strftime("%Y%m%d%H%M") < "202701011015"
-        or now.strftime("%Y%m%d%H%M") >= "202701011130"
+        or now.strftime("%Y%m%d%H%M") >= "202701020000"
     ):
         return
     url = "https://nsearchives.nseindia.in/corporate/HMILNSE_01012027095127_SALESPRDEC26.pdf"
@@ -25,4 +25,5 @@ def reviewed(now):
         "Hyundai India • CY 2026 sales hit a record 8,24,407 units (+8.7% YoY).",
     )
     item["growth"] = "+8.7% YoY"
+    item["instagram_recovery"] = True
     yield item

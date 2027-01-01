@@ -90,9 +90,25 @@ def fingerprint(e):
     return hashlib.sha256(e["key"].encode()).hexdigest()[:24]
 
 
+def instagram_ready():
+    from src.publishers.x_publisher import _get_buffer_channels
+    matches = [ch for ch in _get_buffer_channels()
+               if ch.get("service") == "instagram" and
+               (ch.get("name") or "").lower().lstrip("@") == "stockpurseindia"]
+    return len(matches) == 1 and all(matches[0].get(flag) is False
+                                     for flag in ("isDisconnected", "isLocked", "isQueuePaused"))
+
+
 def deliver(e, now, state, save):
     key = fingerprint(e)
     destinations = channels()
+    if e.get("instagram_recovery") and not cfg.DRY_RUN:
+        if "instagram" in state.get(key, {}):
+            return
+        if not cfg.BUFFER_API_KEY or not instagram_ready():
+            print("Hyundai held until Instagram is connected in Buffer")
+            return
+        destinations = {"instagram": lambda url, cap: publish_via_buffer("instagram", cap, url)}
     if destinations.get("facebook") is publish_to_facebook_page:
         from src.publishers.meta_publisher import verify_page
         try:

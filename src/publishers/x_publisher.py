@@ -34,13 +34,21 @@ def _get_buffer_channels() -> list[dict]:
           channels(input: { organizationId: $orgId }) {
             id
             service
+            isDisconnected
+            isLocked
+            isQueuePaused
             name
           }
         }
         """,
         {"orgId": org_id},
     )
-    _CHANNELS_CACHE = ch_res.get("data", {}).get("channels", [])
+    if ch_res.get("errors"):
+        ch_res = _buffer_graphql(
+            "query($orgId: OrganizationId!) { channels(input:{organizationId:$orgId}) { id service name } }",
+            {"orgId": org_id},
+        )
+    _CHANNELS_CACHE = (ch_res.get("data") or {}).get("channels") or []
     return _CHANNELS_CACHE
 
 
