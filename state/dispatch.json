@@ -1,8 +1,8 @@
 {
   "0156e6c884a75bcb439138e6": {
     "facebook": "accepted:1489142650957075_122097714309610156",
-    "instagram": "processing:6b3717cc7dc5efb2730217a5",
-    "threads": "processing:6b3717d985d68a419cfd1843",
+    "instagram": "failed-review:6b3717cc7dc5efb2730217a5",
+    "threads": "sent:6b3717d985d68a419cfd1843",
     "x": "sent:6b3717c91ce30ac4b7cfbeec"
   },
   "0542efcb6ef80043bd95d152": {
@@ -102,14 +102,14 @@
   },
   "7e99e4db31afa66afb3f6fa4": {
     "facebook": "accepted:1489142650957075_122097713709610156",
-    "instagram": "processing:6b3717a35871fb99d533d8f4",
-    "threads": "processing:6b3717b057624d7ef787090b",
+    "instagram": "failed-review:6b3717a35871fb99d533d8f4",
+    "threads": "sent:6b3717b057624d7ef787090b",
     "x": "sent:6b37179f5871fb99d533d7b2"
   },
   "80d24714d4c149115371738d": {
     "facebook": "accepted:1489142650957075_122097713469610156",
-    "instagram": "processing:6b371779392b2fb2d37b318d",
-    "threads": "processing:6b3717865871fb99d533cf43",
+    "instagram": "failed-review:6b371779392b2fb2d37b318d",
+    "threads": "sent:6b3717865871fb99d533cf43",
     "x": "sent:6b3717751ce30ac4b7cf94b7"
   },
   "82a2a9489a6d6d14b8d93bbe": {
