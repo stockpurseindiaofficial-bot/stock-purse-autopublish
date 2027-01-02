@@ -4,6 +4,20 @@ from src.bulletins import event
 
 
 def reviewed(now):
+    if "202701021430" <= now.strftime("%Y%m%d%H%M") < "202701021830":
+        url = "https://apnews.com/article/d9b59bdb470d0c2389b49999b4b51876"
+        item = event(
+            url, "Global markets • West Asia", "US and Israel strike Iran",
+            "Watch crude oil",
+            ["India watch • Oil import costs and USD/INR"],
+            "Associated Press", url,
+        )
+        item["summary"] = (
+            "ఇరాన్‌పై అమెరికా, ఇజ్రాయెల్ మళ్లీ దాడులు చేశాయి. భారత్‌కి క్రూడ్ ధరలు కీలకం.",
+            "US and Israel strike Iran again. Watch crude oil and USD/INR.",
+        )
+        yield item
+        return
     if (
         now.strftime("%Y%m%d%H%M") < "202701011015"
         or now.strftime("%Y%m%d%H%M") >= "202701020000"
