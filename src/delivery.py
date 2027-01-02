@@ -116,7 +116,19 @@ def deliver(e, now, state, save):
         except Exception:
             destinations.pop("facebook")
             print("::warning::Facebook Page authentication failed")
-    pending = [s for s in destinations if s not in state.get(key, {})]
+    pending = []
+    retries = {}
+    for svc in destinations:
+        status = state.get(key, {}).get(svc, "")
+        if not status:
+            pending.append(svc)
+        elif status.startswith("rejected:"):
+            _, reason, count, stamp = status.split(":")
+            if int(count) < 3 and now.timestamp() >= int(stamp) + 300 * int(count):
+                pending.append(svc)
+                retries[svc] = int(count)
+            else:
+                print("::warning::Delivery held", svc, reason, key)
     if not pending and not cfg.DRY_RUN:
         if not destinations:
             raise RuntimeError("No publishing credentials")
@@ -173,10 +185,18 @@ def deliver(e, now, state, save):
                 print(
                     "Rejected", svc, res.get("status"), res.get("id"), str(res.get("error") or res.get("skipped"))[:180]
                 )
-                del record[svc]
+                # Only retry a known refusal. A timeout or incomplete response
+                # could have created a post, so leave it pending for review.
+                if not res.get("id") and (res.get("skipped") or res.get("refused")):
+                    reason = res.get("reason", "unavailable")
+                    count = retries.get(svc, 0) + 1
+                    record[svc] = f"rejected:{reason}:{count}:{int(now.timestamp())}"
+                    print("::error::Delivery rejected", svc, reason, key)
+                elif res.get("id"):
+                    record[svc] = "failed-review:" + str(res["id"])
                 failed.append(svc)
         except Exception as exc:
-            print("Send error", svc, type(exc).__name__)
+            print("::error::Unconfirmed send", svc, key, type(exc).__name__, getattr(getattr(exc, "response", None), "status_code", ""))
             failed.append(svc)
         save()
     if failed:
