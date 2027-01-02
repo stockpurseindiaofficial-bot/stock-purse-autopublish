@@ -41,7 +41,36 @@ def logo(symbol):
 
 def draw(e, now, dest):
     from src.mobile import card
-    return _render_html_to_png(card(e, now, logo(e["symbol"])), dest)
+    symbol = e.get("symbol")
+    try:
+        badge = logo(symbol)
+    except Exception as exc:
+        print("::warning::Primary logo unavailable", symbol, type(exc).__name__)
+        badge = ""
+        try:
+            # Cross-reference a BSE code by exact, unique NSE legal name.
+            if symbol and symbol.startswith("BSE-"):
+                import csv
+                response = requests.get("https://nsearchives.nseindia.in/content/equities/EQUITY_L.csv", timeout=5)
+                response.raise_for_status()
+                normalize = lambda s: " ".join(s.casefold().split())
+                matches = {row["SYMBOL"] for row in csv.DictReader(response.text.splitlines(), skipinitialspace=True)
+                           if normalize(row["NAME OF COMPANY"]) == normalize(e["name"])}
+                if len(matches) == 1:
+                    badge = logo(matches.pop())
+            elif symbol and re.fullmatch("[A-Z0-9&_.-]{1,35}", symbol):
+                response = requests.get("https://assets-netstorage.groww.in/stock-assets/logos2/"
+                                        + quote(symbol, safe="") + ".png", timeout=5)
+                response.raise_for_status()
+                with Image.open(io.BytesIO(response.content)) as img:
+                    if img.format == "PNG" and min(img.size) >= 32 and max(img.size) <= 2048 and img.getbbox():
+                        img.load()
+                        badge = "data:image/png;base64," + base64.b64encode(response.content).decode()
+        except Exception as fallback:
+            print("::warning::Logo fallback unavailable", type(fallback).__name__)
+    if symbol and not badge:
+        print("::warning::Using issuer name without a verified logo", symbol)
+    return _render_html_to_png(card(e, now, badge), dest)
 
 
 def git(*args):
