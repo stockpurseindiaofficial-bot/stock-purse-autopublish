@@ -31,6 +31,37 @@ def card(e, now, logo):
     info = ""
     if tag == "IPO Update" and lines and lines[-1].endswith(" IST NSE Update"):
         label += " • Checked " + lines.pop().removesuffix(" NSE Update")
+    if "News Update" in tag and lines:
+        line = filing_line(lines[0])
+        if not line or len(line) > 195 or len(line.split()) < 5 or re.search(
+            r"(?i)read the linked filing|refer to (?:the )?attachment|please find enclosed", line
+        ):
+            raise ValueError("Hold for a verified concise filing headline")
+        subject = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", name)
+        line = re.sub(r"^" + re.escape(subject) + r"(?: Limited| Ltd\.?)?\s+", "", line, flags=re.I)
+        line = re.sub(r"^completed the acquisition of an additional ", "bought another ", line, flags=re.I)
+        line = re.sub(r"^bought another ([0-9.]+%) equity stake in ", r"bought another \1 in ", line)
+        highlight = re.compile(r"(?i)(\b(?:bought another|completed the acquisition|approved|acquires?|merger|demerger|received|acquired|allotted|signed)\b|(?:₹|Rs\.?\s*)?[\d,]+(?:\.\d+)?(?:%| crore| lakh))")
+        title = " ".join((esc(subject), "".join(
+            f"<em>{esc(word)}</em>" if i % 2 else esc(word)
+            for i, word in enumerate(highlight.split(line))
+        )))
+        badge = f'<img class="issuer" src="{logo}">' if logo else ""
+        return f"""<!doctype html><meta charset="utf-8"><style>
+        *{{box-sizing:border-box}}body{{margin:0;background:#030506;color:white;font:700 36px Arial,sans-serif;width:1080px;height:1350px}}
+        .photo,.wash{{position:absolute;bottom:0;width:1080px;height:870px;object-fit:cover}}
+        .wash{{background:linear-gradient(#030506,transparent 52%,transparent 74%,#020708f5)}}
+        header,footer{{position:absolute;left:54px;right:54px;display:flex;align-items:center;gap:18px}}
+        header{{top:34px}}header img{{width:96px}}span{{margin-left:auto;font-size:32px}}
+        h1{{position:absolute;top:172px;left:46px;width:988px;font:900 82px/1.14 Arial,sans-serif;letter-spacing:-1.4px;text-align:center;margin:0;text-wrap:balance}}
+        em{{color:#ffe534;font-style:normal}}.issuer{{position:absolute;left:402px;bottom:196px;width:276px;height:276px;padding:22px;background:white;border-radius:50%;object-fit:contain;box-shadow:0 12px 44px #0009}}
+        footer{{bottom:38px;font-size:32px}}
+        </style><img class="photo" src="{asset('stock-exchange.jpg')}"><div class="wash"></div>
+        <header><img src="{asset('brand.png')}">Stock Purse<span>{now:%d %b %Y}</span></header>
+        <h1>{title}</h1>{badge}<footer>Source • {esc(e['source'])}<span>@stockpurseindia</span></footer>
+        <script>const h=document.querySelector('h1');
+        for(let n=81;n>=49&&(h.offsetHeight>520||h.scrollWidth>988);n--)h.style.fontSize=n+'px';
+        if(h.offsetHeight>520||h.scrollWidth>988)document.body.style.height='1400px';</script>"""
     if copper:
         head = "US Tariff on<br>Refined Copper"
         info = '<div class="pair"><div>January 2027<b>15%</b></div><div>January 2028<b>30%</b></div></div>'
@@ -69,25 +100,6 @@ def card(e, now, logo):
         if e.get("growth"):
             info += f'<div class="note up">↗ {esc(e["growth"])}</div>'
             info += "".join(f'<div class="note">{esc(row)}</div>' for row in lines)
-        elif "News Update" in tag and lines:
-            brief = filing_brief(lines[0], metric)
-            deal = re.fullmatch(
-                r"(?:.{1,85}?) completed the acquisition of an additional "
-                r"(\d{1,3}(?:\.\d+)?%) equity stake in ([\w &.-]{2,65}) "
-                r"on ([A-Za-z]+ \d{1,2}, \d{4})[.]?", lines[0].strip(), re.I
-            )
-            if deal and lines[0].lower().startswith(e["name"].lower() + " completed"):
-                amount, target, date = deal.groups()
-                info = f'<div class="metric">Bought another {esc(amount)}</div>'
-                detail = f"in {target} • {date}"
-            elif brief:
-                metric, detail, _ = brief
-                info = f'<div class="metric">{esc(metric)}</div>'
-            else:
-                detail = filing_line(lines[0])
-                if len(detail) > 145:
-                    detail = "Read the linked filing for details"
-            info += f'<div class="note">{esc(detail)}</div>'
         elif " Deal" in tag and lines:
             side, amount = metric.split(" • ")
             action = {"Buy": "Bought", "Sell": "Sold"}[side]
