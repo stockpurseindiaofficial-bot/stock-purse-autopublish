@@ -8,6 +8,50 @@ def asset(name):
     return (Path(__file__).resolve().parents[1] / "assets" / name).as_uri()
 
 
+def news_art(e):
+    import colorsys
+    from PIL import Image, ImageOps
+    root = Path(__file__).resolve().parents[1] / "assets"
+    symbol = e.get("symbol") or ""
+    subject = e["metric"]
+    photo = {"M&A Update": "bank-loan-handover", "Stake Update": "market",
+             "Corporate Action": "boardroom-real"}.get(subject, "stock-exchange")
+    background = root / (photo + ".jpg")
+    portrait = ""
+    if re.fullmatch(r"[A-Z0-9&_.-]{1,35}", symbol) and symbol not in (".", ".."):
+        folder = root / "companies" / symbol
+        if (folder / "background.jpg").is_file():
+            background = folder / "background.jpg"
+        # Only use a curated portrait for the named executive in the filing.
+        if (folder / "ceo.jpg").is_file() and (folder / "ceo.txt").is_file():
+            person = (folder / "ceo.txt").read_text().strip()
+            if len(person) > 5 and person.casefold() in " ".join(e["lines"]).casefold():
+                portrait = f'<img class="portrait" src="{(folder / "ceo.jpg").as_uri()}">'
+    with Image.open(background) as im:
+        sample = ImageOps.fit(im.convert("RGB"), (108, 68))
+        pixels = list(sample.crop((0, 0, 108, 26)).getdata())
+    def luminance(rgb):
+        def linear(v):
+            v /= 255
+            return v / 12.92 if v <= .04045 else ((v+.055)/1.055)**2.4
+        return sum(w * linear(c) for w,c in zip((.2126,.7152,.0722),rgb))
+    def contrast(a,b):
+        x,y = sorted((luminance(a),luminance(b)))
+        return (y+.05)/(x+.05)
+    def color(h,l,s):
+        return tuple(round(c*255) for c in colorsys.hls_to_rgb(h%1,l,s))
+    avg = [sum(c)/len(c)/255 for c in zip(*pixels)]
+    hue, light, _ = colorsys.rgb_to_hls(*avg)
+    pale = light > .58
+    bg = color(hue, .955 if pale else .095, .50)
+    ink = color(hue, .09 if pale else .985, .5)
+    accent = next((c for i in range(16)
+                   if contrast(bg, c := color(hue+.50, .38-i*.02 if pale else .62+i*.02, .94)) >= 5), ink)
+    def css(c):
+        return "#%02x%02x%02x" % c
+    return background.as_uri(), portrait, css(bg), css(ink), css(accent)
+
+
 def card(e, now, logo):
     name, metric, tag, lines = e["name"], e["metric"], e["tag"], e["lines"]
     name, metric, tag = map(english, (name, metric, tag))
@@ -41,8 +85,7 @@ def card(e, now, logo):
         line = re.sub(r"^" + re.escape(subject) + r"(?: Limited| Ltd\.?)?\s+", "", line, flags=re.I)
         line = re.sub(r"^completed the acquisition of an additional ", "bought another ", line, flags=re.I)
         line = re.sub(r"^bought another ([0-9.]+%) equity stake in ", r"bought another \1 in ", line)
-        if e.get("symbol") and not logo:
-            raise ValueError("Company logo required for filing artwork")
+        photo, portrait, bg, ink, accent = news_art(e)
         badge = f'<img class="issuer" src="{esc(logo)}">' if logo else ""
         line = re.sub(r"\s+on " + now.strftime("%B") + r" 0?" + str(now.day) + ", " + str(now.year) + r"\.?$", "", line)
         if line.startswith("bought another "):
@@ -54,19 +97,20 @@ def card(e, now, logo):
         if deal:
             title = f'bought another <em>{esc(deal[1])}</em><br>in {esc(deal[2])}'
         return f"""<!doctype html><meta charset="utf-8"><style>
-        *{{box-sizing:border-box}}body{{margin:0;background:#031d22;color:white;font:700 36px Arial,sans-serif;width:1080px;height:1350px;position:relative}}
-        .photo,.wash{{position:absolute;bottom:0;width:1080px;height:830px;object-fit:cover}}
-        .wash{{background:linear-gradient(#031d22 5%,#031d22ed 20%,#013f4340 47%,transparent 67%,#001519fa 99%)}}
+        *{{box-sizing:border-box}}body{{margin:0;background:{bg};color:{ink};font:700 36px Arial,sans-serif;width:1080px;height:1350px;position:relative}}
+        .photo,.wash{{position:absolute;bottom:0;width:1080px;height:680px;object-fit:cover}}
+        .wash{{background:linear-gradient({bg} 9%,transparent 34%,transparent 73%,{bg} 91%)}}
         header,footer,main{{position:absolute;left:60px;right:60px}}
         header,footer,section{{display:flex;align-items:center;gap:22px}}
-        header{{top:35px;padding-bottom:30px;border-bottom:2px solid #488080}}header img{{width:102px}}
-        span{{margin-left:auto;font-size:34px;color:#cfeae6}}
-        main{{top:219px}}section{{gap:36px}}b{{font:900 96px/1.02 Arial,sans-serif;letter-spacing:-3px;text-wrap:balance;color:#fff}}
+        header{{top:35px;padding-bottom:30px;border-bottom:2px solid {ink}44}}header img{{width:102px}}
+        span{{margin-left:auto;font-size:34px;color:{ink}}}
+        main{{top:219px}}section{{gap:36px}}b{{font:900 96px/1.02 Arial,sans-serif;letter-spacing:-3px;text-wrap:balance;color:{ink}}}
         h1{{font:700 86px/1.13 Arial,sans-serif;letter-spacing:-2px;margin:30px 0 0;text-wrap:balance}}
-        em{{color:#ffdf55;font-style:normal}}h1 em:first-child:not(:has(~ em)){{font-size:1.18em}}
+        em{{color:{accent};font-style:normal}}h1 em:first-child:not(:has(~ em)){{font-size:1.18em}}
         .issuer{{flex:none;width:216px;height:216px;padding:13px;background:white;border-radius:36px;object-fit:contain;box-shadow:0 8px 35px #00111580}}
-        footer{{bottom:44px;font-size:34px}}footer:before{{content:'';height:36px;width:8px;background:#ffdf55}}
-        </style><img class="photo" src="{asset('stock-exchange.jpg')}"><div class="wash"></div>
+        footer{{bottom:22px;font-size:34px;background:{bg}}}footer:before{{content:'';height:36px;width:8px;background:{accent}}}
+        .portrait{{position:absolute;right:60px;bottom:133px;width:325px;height:325px;object-fit:cover;border:7px solid {ink};border-radius:50%}}
+        </style><img class="photo" src="{photo}"><div class="wash"></div>{portrait}
         <header><img src="{asset('brand.png')}">Stock Purse<span>{now:%d %b %Y}</span></header>
         <main><section>{badge}<b>{esc(subject)}</b></section><h1>{title}</h1></main>
         <footer>Source • {esc(e['source'])}<span>@stockpurseindia</span></footer>
