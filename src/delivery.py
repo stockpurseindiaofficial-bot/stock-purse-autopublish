@@ -69,7 +69,7 @@ def draw(e, now, dest):
         except Exception as fallback:
             print("::warning::Logo fallback unavailable", type(fallback).__name__)
     if symbol and not badge:
-        print("::warning::Using issuer name without a verified logo", symbol)
+        raise ValueError("Hold for verified company logo")
     return _render_html_to_png(card(e, now, badge), dest)
 
 
@@ -129,6 +129,9 @@ def instagram_ready():
 
 
 def deliver(e, now, state, save):
+    if e.get("strict"):
+        caption(e,280)
+        caption(e,500)
     key = fingerprint(e)
     news = "News Update" in e.get("tag", "")
     if news and not cfg.DRY_RUN:

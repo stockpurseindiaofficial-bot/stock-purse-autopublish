@@ -56,6 +56,9 @@ def card(e, now, logo):
     name, metric, tag, lines = e["name"], e["metric"], e["tag"], e["lines"]
     name, metric, tag = map(english, (name, metric, tag))
     lines = [english(line) for line in lines]
+    if e.get("visual"):
+        from src.data_card import render
+        return render(e,now,logo,asset("brand.png"))
     copper = e.get("art") == "copper" and e.get("key") == "us-copper-2026-12-30"
     if logo:
         name = re.sub(r"(?i)\s+(?:limited|ltd\.?)$", "", name)

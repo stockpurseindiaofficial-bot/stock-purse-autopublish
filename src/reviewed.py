@@ -4,19 +4,47 @@ from src.bulletins import event
 
 
 def reviewed(now):
-    if "202701021430" <= now.strftime("%Y%m%d%H%M") < "202701021830":
-        url = "https://apnews.com/article/d9b59bdb470d0c2389b49999b4b51876"
-        item = event(
-            url, "Global markets • West Asia", "US and Israel strike Iran",
-            "Watch crude oil",
-            ["India watch • Oil import costs and USD/INR"],
-            "Associated Press", url,
+    if "202701021450" <= now.strftime("%Y%m%d%H%M") < "202701022000":
+        url = "https://admiralmarkets.com/analytics/traders-blog/brent-oil-price-31-december-2026"
+        oil = event(
+            url,
+            "Iran • Before the new strikes",
+            "Brent crude",
+            "+7.13%",
+            ["31 Dec close preceded the strikes", "No post-strike price on 2 Jan"],
+            "Admirals • ICE Brent",
+            url,
         )
-        item["summary"] = (
-            "ఇరాన్‌పై అమెరికా, ఇజ్రాయెల్ మళ్లీ దాడులు చేశాయి. భారత్‌కి క్రూడ్ ధరలు కీలకం.",
-            "US and Israel strike Iran again. Watch crude oil and USD/INR.",
+        oil.update(
+            visual="oil",
+            chart=(84.32, 90.33, "30 Dec", "31 Dec", "March futures • USD/bbl"),
+            strict=True,
+            summary=(
+                "డిసెం 31నే బ్రెంట్ $84.32 నుంచి $90.33కి పెరిగింది. కొత్త దాడుల తర్వాతి ధర ఇంకా రాలేదు.",
+                "Brent +7.13% before the strikes. No new quote yet.",
+            ),
         )
-        yield item
+        yield oil
+        url = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/9feb9ed4-b84a-48a3-8e59-1d40baaa8fc8.pdf"
+        order = event(
+            url + "#details",
+            "Odisha • Order details",
+            "ARSS–CPM&A JV",
+            "₹70.56 Cr",
+            ["Two bridges over the Mahanadi", "Cuttack • 30 months • Excl. GST"],
+            "BSE • ARSS",
+            url,
+            "ARSSINFRA",
+        )
+        order.update(
+            visual="bridge",
+            strict=True,
+            summary=(
+                "ARSS జేవీకి ఒడిశాలో రెండు బ్రిడ్జిల ఆర్డర్. విలువ ₹70.56 కోట్లు.",
+                "ARSS–CPM&A JV • ₹70.56 Cr excl. GST • 30 months.",
+            ),
+        )
+        yield order
         return
     if (
         now.strftime("%Y%m%d%H%M") < "202701011015"

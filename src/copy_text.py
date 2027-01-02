@@ -84,7 +84,7 @@ def filing_brief(text, metric):
 
 def headlines(e):
     if e.get("summary"):
-        return (*e["summary"], e["lines"][1:])
+        return (*e["summary"], [] if e.get("strict") else e["lines"][1:])
     tag, metric = english(e["tag"]), english(e["metric"])
     name = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", e["name"]).strip()
     lines = [english(s) for s in e["lines"]]
@@ -166,6 +166,9 @@ def caption(e, limit=500):
     te, en, extra = headlines(e)
     suffix = f"\n\nSource • {e['source']}\n{e['url']}"
 
+    if e.get("extra_url") and limit!=280:
+        suffix+="\n"+e["extra_url"]
+
     def fits(s):
         # Reserve both languages and the source before adding detail.
         text = s + suffix
@@ -175,6 +178,8 @@ def caption(e, limit=500):
         )
 
     body = te + "\n\n" + en
+    if not fits(body) and e.get("extra_url") and limit==280:
+        body=te+"\n\n"+e["name"]+" • "+e["metric"]
     if not fits(body) and e.get("moves"):
         body = (
             te + "\n\n" + MARKETS[e["tag"]][1] + " vs previous close\n" + e["lines"][0]
@@ -186,6 +191,8 @@ def caption(e, limit=500):
         compact = te.replace(name, short) + "\n\n" + en.replace(name, short)
         if " Deal" in e["tag"]:
             compact = te.replace(name, short) + f"\n\n{e['tag']} • {short} • {metric}"
+        if e.get("strict") and not fits(compact):
+            raise ValueError("Hold incomplete bilingual post")
         if fits(compact):
             body = compact
         else:

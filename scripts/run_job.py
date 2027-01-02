@@ -76,7 +76,9 @@ def recap(now, state):
 
 
 def jobs(n, state):
+    from src.market_wire import global_news
     yield reviewed, (n,)
+    yield global_news, (n,)
     yield filings, (n,)
     for source in feeds:
         yield rss, (n, source)
@@ -193,6 +195,13 @@ def main():
                 key = fingerprint(e)
                 before = dict(state.get(key, {}))
                 try:
+                    if e.get("metric")=="New Order":
+                        if before and not cfg.DRY_RUN:
+                            continue
+                        from src.evidence import order_details
+                        if not order_details(e):
+                            print("::warning::Order held for value or attribution",key)
+                            continue
                     deliver(e, now, state, save)
                 except Exception as ex:
                     errors += 1
@@ -207,7 +216,7 @@ def main():
                         save()
         except Exception as ex:
             errors += 1
-            print("::warning::Source unavailable", fn.__name__, type(ex).__name__)
+            print("::warning::Source unavailable", fn.__name__, args[1] if fn==rss else "", type(ex).__name__)
     save()
     delivery_summary(state)
     if errors or not channels():

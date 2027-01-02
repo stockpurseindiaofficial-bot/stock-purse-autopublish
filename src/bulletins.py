@@ -299,7 +299,7 @@ def filings(now):
 
 
 feeds = {
-    "RBI": "https://www.rbi.org.in/pressreleases_rss.xml",
+    "RBI": "https://www.rbi.org.in/press-releases",
     "SEBI": "https://www.sebi.gov.in/sebirss.xml",
     "BSE": "https://www.bseindia.com/data/xml/announcements.xml",
 }
@@ -308,6 +308,11 @@ feeds = {
 def rss(now, source):
     r = requests.get(feeds[source], headers=HEADERS, timeout=12)
     r.raise_for_status()
+    if source=="RBI":
+        from src.evidence import rbi_items
+        for headline,link in rbi_items(r.content,now):
+            yield from filing(None,source,headline,link,source)
+        return
     for item in ET.fromstring(r.content).findall(".//item"):
         url = item.findtext("link", "").strip()
         if urlparse(url).hostname != urlparse(
