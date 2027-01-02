@@ -26,7 +26,7 @@ class CopyTests(TestCase):
                 "Stake Reduced",
                 ["One • 13 AMCs", "Share count ఆధారంగా • Tiesలో కొన్ని మాత్రమే"],
             ),
-            ("NSE • News Update", "M&A Update", ["Acquisition of shares. " * 18]),
+            ("NSE • News Update", "M&A Update", ["Example Limited announced a proposed acquisition of shares in ABC."]),
             ("Provisional Data", "Net Flows", ["FII ₹-3.12 Cr"]),
         ]:
             with self.subTest(tag=tag):
@@ -54,6 +54,12 @@ class CopyTests(TestCase):
                     self.assertIn("Source • NSE", source)
                     self.assertTrue(source.endswith(e["url"]))
                     self.assertLessEqual(len(text), limit)
+
+    def test_hold_empty_filing(self):
+        e = dict(tag="NSE • News Update", name="Example Limited", metric="M&A Update",
+                 lines=["Acquisition of shares. " * 18], source="NSE")
+        with self.assertRaisesRegex(ValueError, "Hold for a verified"):
+            card(e, datetime.now(), "")
 
     def test_vote_is_not_completion(self):
         e = dict(

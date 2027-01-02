@@ -76,7 +76,8 @@ def card(e, now, logo):
     if tag == "IPO Update" and lines and lines[-1].endswith(" IST NSE Update"):
         label += " • Checked " + lines.pop().removesuffix(" NSE Update")
     if "News Update" in tag and lines:
-        line = filing_line(lines[0])
+        brief = filing_brief(lines[0], metric)
+        line = " — ".join(brief[:2]) if brief else filing_line(lines[0])
         if not line or len(line) > 195 or len(line.split()) < 5 or re.search(
             r"(?i)read the linked filing|refer to (?:the )?attachment|please find enclosed", line
         ):
