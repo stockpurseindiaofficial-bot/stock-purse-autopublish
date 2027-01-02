@@ -18,6 +18,63 @@ from src.leads import monitor, match
 from src.delivery import deliver, persist, cfg, channels, reconcile_buffer
 
 
+def recap(now, state):
+    """One distinct closing snapshot after four quiet hours, including weekends."""
+    import csv
+    import io
+    import requests
+    from datetime import timedelta
+    from decimal import Decimal
+    from src.bulletins import event
+    from src.delivery import fingerprint
+
+    if now.timestamp() - state.get("last_dispatch_at", 0) < 14400:
+        return
+    for offset in range(5):
+        day = now.date() - timedelta(days=offset)
+        if day.weekday() >= 5 or (not offset and now.hour < 18):
+            continue
+        url = f"https://nsearchives.nseindia.in/content/indices/ind_close_all_{day:%d%m%Y}.csv"
+        response = requests.get(url, timeout=12)
+        if response.status_code == 404:
+            continue
+        response.raise_for_status()
+        rows = {
+            row["Index Name"].strip().upper(): row
+            for row in csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
+        }
+        if "NIFTY 50" not in rows:
+            raise ValueError("No NSE index data")
+        for sector in ("50", "Bank", "IT", "Auto", "Pharma", "Metal", "FMCG",
+                       "Realty", "Energy", "Infra", "Media", "PSU Bank", "100",
+                       "Midcap 100", "Smallcap 100", "Next 50", "Private Bank",
+                       "Financial Services", "Commodities", "Consumption", "500",
+                       "India Digital", "Healthcare Index", "Oil & Gas"):
+            name = "Nifty " + sector
+            row = rows.get(name.upper())
+            if not row or row["Index Date"].strip() != day.strftime("%d-%m-%Y"):
+                continue
+            close = Decimal(row["Closing Index Value"].strip())
+            pct = Decimal(row["Change(%)"].strip())
+            if not (0 < close < 10000000 and -100 < pct < 100):
+                raise ValueError("Invalid index data")
+            stamp = day.strftime("%d %b %Y")
+            move = f"{pct:+.2f}%" if pct else "0.00%"
+            item = event(f"recap:{day}:{name}", "Session recap • " + stamp,
+                         name, move, [f"Close  {close:,.2f}  •  vs previous close"],
+                         "NSE Indices", url)
+            if fingerprint(item) in state:
+                continue
+            item["summary"] = (
+                f"{stamp} • {name} ముగింపు {close:,.2f} ({move}).",
+                f"{name} closed at {close:,.2f} ({move}) on {stamp}.",
+            )
+            yield item
+            return
+        return
+    raise ValueError("No recent NSE index report")
+
+
 def jobs(n, state):
     yield reviewed, (n,)
     yield filings, (n,)
@@ -123,7 +180,9 @@ def main():
     except Exception as ex:
         print("::warning::Monitor unavailable", type(ex).__name__)
         leads = []
-    for fn, args in jobs(now, state):
+    from itertools import chain
+    from src.delivery import fingerprint
+    for fn, args in chain(jobs(now, state), [(recap, (now, state))]):
         try:
             events = fn(*args)
             if fn == filings:
@@ -131,11 +190,21 @@ def main():
             for e in events:
                 if fn == filings and match(e, leads):
                     print("News lead company matched to NSE", e["symbol"])
+                key = fingerprint(e)
+                before = dict(state.get(key, {}))
                 try:
                     deliver(e, now, state, save)
                 except Exception as ex:
                     errors += 1
                     print("::warning::Held", e["name"], type(ex).__name__)
+                finally:
+                    if fn == recap and state.get(key) and not before:
+                        state["last_dispatch_at"] = now.timestamp()
+                        save()
+                    elif any(v.startswith(("sent:", "accepted:", "processing:"))
+                           and before.get(k) != v for k, v in state.get(key, {}).items()):
+                        state["last_dispatch_at"] = now.timestamp()
+                        save()
         except Exception as ex:
             errors += 1
             print("::warning::Source unavailable", fn.__name__, type(ex).__name__)
