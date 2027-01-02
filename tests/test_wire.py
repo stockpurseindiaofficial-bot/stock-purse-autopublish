@@ -66,9 +66,10 @@ class Wire(TestCase):
 
     def test_context(self):
         now = self.now.replace(day=2, hour=15)
-        oil, bridge = list(reviewed(now))
-        for e in (oil, bridge):
+        oil, weekend, bridge = list(reviewed(now))
+        for e in (oil, weekend, bridge):
             self.assertLessEqual(len(caption(e, 280)), 280)
             self.assertNotIn("market.jpg", card(e, now, ""))
-        self.assertIn("No post-strike", card(oil, now, ""))
+        self.assertIn("Dec 31 close", card(oil, now, ""))
+        self.assertIn("IG weekend CFD", caption(weekend, 280))
         self.assertIn("JV", caption(bridge, 280))
