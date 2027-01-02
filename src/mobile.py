@@ -71,7 +71,16 @@ def card(e, now, logo):
             info += "".join(f'<div class="note">{esc(row)}</div>' for row in lines)
         elif "News Update" in tag and lines:
             brief = filing_brief(lines[0], metric)
-            if brief:
+            deal = re.fullmatch(
+                r"(?:.{1,85}?) completed the acquisition of an additional "
+                r"(\d{1,3}(?:\.\d+)?%) equity stake in ([\w &.-]{2,65}) "
+                r"on ([A-Za-z]+ \d{1,2}, \d{4})[.]?", lines[0].strip(), re.I
+            )
+            if deal and lines[0].lower().startswith(e["name"].lower() + " completed"):
+                amount, target, date = deal.groups()
+                info = f'<div class="metric">Bought another {esc(amount)}</div>'
+                detail = f"in {target} • {date}"
+            elif brief:
                 metric, detail, _ = brief
                 info = f'<div class="metric">{esc(metric)}</div>'
             else:
