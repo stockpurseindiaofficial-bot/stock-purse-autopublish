@@ -272,6 +272,9 @@ def filing(sym, name, text, url, source):
         "acqui|allot|purchas|invested|stake|subscription to", text, re.I
     ):
         topic = "Investor Filing"
+    if source in ("NSE", "BSE"):
+        from src.materiality import corporate_topic
+        topic = corporate_topic(topic, text, investor)
     if not topic or not text or len(text) > 480:
         return
     yield event(url, source + " • News Update", name, topic, [text], source, url, sym)

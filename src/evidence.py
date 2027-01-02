@@ -109,6 +109,10 @@ def order_details(e):
     amount = extract_order(text)
     if not amount:
         return
+    from src.materiality import order_reason
+    reason = order_reason(text, amount)
+    if not reason:
+        return
     name = re.sub(
         r"(?i)\s*(?:limited|ltd\.?)?(?:\s*\(\d{6}\))?$", "", e["name"]
     ).strip()
@@ -124,8 +128,8 @@ def order_details(e):
         tag="Order win",
         name=name,
         metric=amount,
-        lines=[detail],
-        summary=(f"{name}కి {amount} ఆర్డర్ వచ్చింది.", f"{name} won {amount} • {detail}"),
+        lines=[reason, detail],
+        summary=(f"{name}కి {amount} ఆర్డర్ వచ్చింది.", f"{name} won {amount} • {reason} • {detail}"),
         visual="order",
         strict=True,
     )
