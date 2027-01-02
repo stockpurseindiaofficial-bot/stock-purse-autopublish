@@ -101,6 +101,17 @@ def instagram_ready():
 
 def deliver(e, now, state, save):
     key = fingerprint(e)
+    news = "News Update" in e.get("tag", "")
+    if news and not cfg.DRY_RUN:
+        issuer = re.sub(r"[^a-z0-9]", "", re.sub(r"(?i)\s+(limited|ltd\.?)$", "", e["name"]).lower())
+        group = "news:" + issuer + ":" + e["metric"]
+        previous = state.get(group, {})
+        if previous.get("key") != key and now.timestamp() - previous.get("at", 0) < 5400:
+            print("::warning::Similar company filing held", key)
+            return
+        if issuer == "baazarstyleretail" and now.strftime("%Y%m%d") == "20270102" and e["metric"] == "M&A Update":
+            print("Already covered Baazar Style filing", key)
+            return
     destinations = channels()
     if e.get("instagram_recovery") and not cfg.DRY_RUN:
         if "instagram" in state.get(key, {}):
@@ -163,7 +174,22 @@ def deliver(e, now, state, save):
     if cfg.DRY_RUN:
         print("Preview", path, caption(e, 280))
         return
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    image_key = "artwork:" + digest
+    owner = state.get(image_key)
+    if owner and owner != key:
+        print("::warning::Duplicate artwork held", key, owner)
+        return
+    if not owner:
+        for other in path.parent.glob("*.png"):
+            if other != path and state.get(other.stem) and other.stat().st_size == path.stat().st_size:
+                if hashlib.sha256(other.read_bytes()).hexdigest() == digest:
+                    print("::warning::Previously dispatched artwork held", key, other.stem)
+                    return
     url = host(path)
+    state[image_key] = key
+    if news:
+        state[group] = {"key": key, "at": now.timestamp()}
     failed = []
     for svc in pending:
         cap = caption(e, 280 if svc == "x" else 500)
