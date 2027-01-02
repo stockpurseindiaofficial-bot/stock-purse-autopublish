@@ -84,7 +84,6 @@ def card(e, now, logo):
         subject = re.sub(r"(?i)\s+(limited|ltd\.?)$", "", name)
         line = re.sub(r"^" + re.escape(subject) + r"(?: Limited| Ltd\.?)?\s+", "", line, flags=re.I)
         line = re.sub(r"^completed the acquisition of an additional ", "bought another ", line, flags=re.I)
-        line = re.sub(r"^bought another ([0-9.]+%) equity stake in ", r"bought another \1 in ", line)
         photo, portrait, bg, ink, accent = news_art(e)
         badge = f'<img class="issuer" src="{esc(logo)}">' if logo else ""
         line = re.sub(r"\s+on " + now.strftime("%B") + r" 0?" + str(now.day) + ", " + str(now.year) + r"\.?$", "", line)
@@ -93,9 +92,9 @@ def card(e, now, logo):
         highlight = re.compile(r"(?i)(\b(?:bought another|completed the acquisition|approved|acquires?|merger|demerger|received|acquired|allotted|signed)\b|(?:₹|Rs\.?\s*)?[\d,]+(?:\.\d+)?(?:%| crore| lakh))")
         title = "".join(f"<em>{esc(word)}</em>" if i % 2 else esc(word)
                         for i, word in enumerate(highlight.split(line)))
-        deal = re.fullmatch(r"bought another ([\d.]+%) in (.+)", line, re.I)
+        deal = re.fullmatch(r"bought another ([\d.]+%) equity stake in (.+)", line, re.I)
         if deal:
-            title = f'bought another <em>{esc(deal[1])}</em><br>in {esc(deal[2])}'
+            title = f'acquired an additional<br><em>{esc(deal[1])} equity stake</em><br>in {esc(deal[2])}'
         return f"""<!doctype html><meta charset="utf-8"><style>
         *{{box-sizing:border-box}}body{{margin:0;background:{bg};color:{ink};font:700 36px Arial,sans-serif;width:1080px;height:1350px;position:relative}}
         .photo,.wash{{position:absolute;bottom:0;width:1080px;height:680px;object-fit:cover}}
