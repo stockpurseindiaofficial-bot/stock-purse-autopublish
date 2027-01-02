@@ -7,7 +7,7 @@ def reviewed(now):
     if "202701021450" <= now.strftime("%Y%m%d%H%M") < "202701022000":
         url = "https://admiralmarkets.com/analytics/traders-blog/brent-oil-price-31-december-2026"
         oil = event(
-            url,
+            url + "#photo-v2",
             "Iran • Before the new strikes",
             "Brent crude",
             "+7.13%",
@@ -20,14 +20,14 @@ def reviewed(now):
             chart=(84.32, 90.33, "30 Dec", "31 Dec", "March futures • USD/bbl"),
             strict=True,
             summary=(
-                "డిసెం 31నే బ్రెంట్ $84.32 నుంచి $90.33కి పెరిగింది. కొత్త దాడుల తర్వాతి ధర ఇంకా రాలేదు.",
-                "Brent +7.13% before the strikes. No new quote yet.",
+                "ఇరాన్‌పై కొత్త దాడులకు ముందే బ్రెంట్ $84.32 నుంచి $90.33కి పెరిగింది.",
+                "Brent +7.13% on Dec 31. No post-strike quote yet.",
             ),
         )
         yield oil
         url = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/9feb9ed4-b84a-48a3-8e59-1d40baaa8fc8.pdf"
         order = event(
-            url + "#details",
+            url + "#details-photo-v2",
             "Odisha • Order details",
             "ARSS–CPM&A JV",
             "₹70.56 Cr",
@@ -40,7 +40,7 @@ def reviewed(now):
             visual="bridge",
             strict=True,
             summary=(
-                "ARSS జేవీకి ఒడిశాలో రెండు బ్రిడ్జిల ఆర్డర్. విలువ ₹70.56 కోట్లు.",
+                "మహానదిపై రెండు బ్రిడ్జిలకు ARSS జేవీకి ₹70.56 కోట్ల ఆర్డర్.",
                 "ARSS–CPM&A JV • ₹70.56 Cr excl. GST • 30 months.",
             ),
         )
