@@ -20,11 +20,55 @@ watch = json.loads(Path("config/marquee_investors.json").read_text())
 names = [n for group in watch.values() for n in group]
 
 
+def normalized(value):
+    return " ".join(re.findall(r"\w+", value.casefold().replace("&", " and ")))
+
+
+# Match longest first. Search hits are not proof of personal ownership.
+_lookup = sorted(((f" {normalized(n)} ", n) for n in names), key=lambda p: -len(p[0]))
+
+
 def watched(s):
-    return next(
-        (n for n in names if re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", s, re.I)),
-        None,
-    )
+    text = f" {normalized(s)} "
+    return next((name for token, name in _lookup if token in text), None)
+
+
+def archive_deals(snapshot, now):
+    """Record every public NSE deal before editorial filters. Keep the legal client name."""
+    import os
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    from src.delivery import cfg, persist
+    if cfg.DRY_RUN:
+        return
+    by_day = {}
+    for kind in ("BULK", "BLOCK"):
+        for row in snapshot.get(kind + "_DEALS_DATA", []):
+            try:
+                day = dateof(row["date"])
+                if not 0 <= (now.date() - day).days <= 5:
+                    continue
+                party = row["clientName"].strip()
+                qty, price = number(row["qty"]), number(row["watp"])
+                by_day.setdefault(day, []).append(dict(
+                    type=kind, client=party, symbol=row["symbol"], side=row["buySell"],
+                    quantity=qty, average_price=price, value_inr=round(qty*price, 2),
+                    watch_hit=watched(party),
+                ))
+            except (ValueError, TypeError, KeyError, AttributeError):
+                print("::warning::Malformed NSE deal row")
+    for day, rows in by_day.items():
+        path = Path("state/deals") / f"{day}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows.sort(key=lambda r: (r["client"], r["symbol"], r["type"], r["side"], r["quantity"], r["average_price"]))
+        data = json.dumps(dict(date=str(day), source=NSE+"snapshot-capital-market-largedeal",
+                               deals=rows), indent=2, ensure_ascii=False)
+        if path.exists():
+            old = path.read_text()
+            if old == data or len(json.loads(old)["deals"]) > len(rows):
+                continue
+        path.write_text(data)
+        persist(path)
 
 
 def dateof(s):
@@ -69,6 +113,10 @@ def event(key, tag, name, metric, lines, source, url, symbol=None):
 def deals(now):
     path = "snapshot-capital-market-largedeal"
     d = get(path)
+    try:
+        archive_deals(d, now)
+    except Exception as exc:
+        print("::warning::Deal archive unavailable", type(exc).__name__)
     import csv
 
     response = requests.get(
@@ -91,7 +139,8 @@ def deals(now):
             value = qty * price / 1e7
             if (
                 not side
-                or value < MIN_BULK_DEAL_CR
+                or value <= 0
+                or (value < MIN_BULK_DEAL_CR and not watched(party))
                 or not (watched(party) or "MUTUAL FUND" in party.upper())
             ):
                 continue
