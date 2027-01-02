@@ -275,6 +275,7 @@
   "artwork:58b06ed49b5c9eee61f83a5beec7c607e7854db47c51afea985d0b49f3cf0c39": "9bd1ecef77ea0441742a272d",
   "artwork:5a59bfc6b58b3f79d9e7fa0ec87caaa0f94a2fdd32c597effbcacc9dcf6a052c": "534ac05e7e8f3017b160b0e6",
   "artwork:77a73dda81b2f7df6cbf6b841505cb144d09b0fd82bb7ed3e650f047b097cfff": "b05a1d3187b6737828fb4098",
+  "artwork:85712c18df12bfcf08553c331b7c5da165c4d38f9fce64ba46b5bcf88b9b8de4": "ffbd1cb4a81a374fdbc8003b",
   "artwork:e127b6e7b1e19c0941fbddafff9703c8a8d2316ac329a70234ac24e6435d2c3d": "434dfe6f67c13c0c27e479b9",
   "b05a1d3187b6737828fb4098": {
     "facebook": "accepted:1489142650957075_122098813941610156",
@@ -384,6 +385,9 @@
     "instagram": "accepted:6b3625550ddb17bb3e587336",
     "threads": "accepted:6b36255e897ea29066fd5db8",
     "x": "accepted:6b3625505871fb99d5c8c2e7"
+  },
+  "ffbd1cb4a81a374fdbc8003b": {
+    "x": "pending-review"
   },
   "last_dispatch_at": 1798881895.581962,
   "news:arssinfrastructureprojectsltd533163:New Order": {
