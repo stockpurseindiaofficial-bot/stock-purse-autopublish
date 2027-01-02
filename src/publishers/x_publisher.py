@@ -84,7 +84,13 @@ def publish_via_buffer(
 
     channel_id = _resolve_channel_id(aliases, override_id=override_channel_id)
     if not channel_id:
-        return {"skipped": f"No {service} channel connected in Buffer"}
+        return {"skipped": f"No {service} channel connected in Buffer", "reason": "channel-missing"}
+
+    for channel in (_CHANNELS_CACHE or []):
+        if channel.get("id") == channel_id:
+            for flag in ("isDisconnected", "isLocked", "isQueuePaused"):
+                if channel.get(flag):
+                    return {"skipped": flag, "reason": flag}
 
     char_limit = {"x": 280, "twitter": 280, "facebook": 500, "threads": 500, "instagram": 2200}.get(svc, 280)
 
@@ -116,9 +122,15 @@ def publish_via_buffer(
     res = _buffer_graphql(mutation, {"input": post_input})
     create_result = res.get("data", {}).get("createPost", {})
 
-    if "post" in create_result:
-        return {"id": create_result["post"]["id"], "status": create_result["post"].get("status", "sent"), "via": "buffer_free_api"}
-    return {"error": create_result.get("message") or res.get("errors") or res}
+    if create_result.get("post"):
+        return {"id": create_result["post"]["id"], "status": create_result["post"].get("status") or "unknown", "via": "buffer_free_api"}
+    message = str(create_result.get("message") or "").lower()
+    if message:
+        reason = next((word for word in ("disconnect", "reconnect", "expired", "permission",
+                       "limit", "locked", "paused", "image", "media", "duplicate", "invalid")
+                       if word in message), "buffer-refusal")
+        return {"error": reason, "reason": reason, "refused": reason != "duplicate"}
+    return {"error": "Unconfirmed Buffer response"}
 
 
 def publish_to_x(image_path: Path, caption: str, public_image_url: str = "") -> dict:
