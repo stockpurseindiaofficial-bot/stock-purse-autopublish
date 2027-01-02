@@ -11,7 +11,7 @@ def reviewed(now):
             "Iran • Before the new strikes",
             "Brent crude",
             "+7.13%",
-            ["31 Dec close preceded the strikes", "No post-strike price on 2 Jan"],
+            ["31 Dec close preceded the strikes", "Brent futures • Dec 31 close"],
             "Admirals • ICE Brent",
             url,
         )
@@ -21,10 +21,21 @@ def reviewed(now):
             strict=True,
             summary=(
                 "ఇరాన్‌పై కొత్త దాడులకు ముందే బ్రెంట్ $84.32 నుంచి $90.33కి పెరిగింది.",
-                "Brent +7.13% on Dec 31. No post-strike quote yet.",
+                "Brent +7.13% on Dec 31. Before the strikes.",
             ),
         )
         yield oil
+        url = "https://www.moneycontrol.com/news/business/if-oil-markets-are-closed-how-did-us-crude-jump-nearly-8-on-saturday-after-iran-strikes-14115267.html"
+        weekend = event(
+            url, "Iran strikes • 2 Jan", "US crude", "Nearly +8%",
+            ["IG weekend CFD • Not Brent", "Not an exchange settlement"],
+            "Moneycontrol", url,
+        )
+        weekend.update(visual="oil", strict=True, summary=(
+            "దాడుల తర్వాత IGలో US క్రూడ్ దాదాపు 8% పెరిగింది.",
+            "IG weekend CFD, not Brent close.",
+        ))
+        yield weekend
         url = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/9feb9ed4-b84a-48a3-8e59-1d40baaa8fc8.pdf"
         order = event(
             url + "#details-photo-v2",
